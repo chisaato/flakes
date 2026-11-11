@@ -14,6 +14,16 @@ fetch.url = "https://github.com/prefix-dev/pixi/releases/download/$ver/pixi-x86_
 src.github = "Schniz/fnm"
 fetch.url = "https://github.com/Schniz/fnm/releases/download/$ver/fnm-linux.zip"
 
+[packer-bin]
+src.github = "hashicorp/packer"
+src.prefix = "v"
+fetch.url = "https://releases.hashicorp.com/packer/$ver/packer_$ver_linux_amd64.zip"
+
+[chart-releaser-bin]
+src.github = "helm/chart-releaser"
+src.prefix = "v"
+fetch.url = "https://github.com/helm/chart-releaser/releases/download/v$ver/chart-releaser_$ver_linux_amd64.tar.gz"
+
 [dbeaver-ue-bin-linux]
 src.manual = "26.2.0"
 fetch.url = "https://downloads.dbeaver.net/ultimate/$ver/dbeaver-ue-$ver-linux-x86_64.tar.gz"
@@ -21,3 +31,15 @@ fetch.url = "https://downloads.dbeaver.net/ultimate/$ver/dbeaver-ue-$ver-linux-x
 [dbeaver-te-bin-linux]
 src.manual = "26.2.0"
 fetch.url = "https://downloads.dbeaver.net/team/$ver/dbeaver-te-$ver-linux-x86_64.tar.gz"
+
+[kubectl-bin]
+src.github = "kubernetes/kubernetes"
+fetch.url = "https://dl.k8s.io/release/$ver/bin/linux/amd64/kubectl"
+
+[minikube-bin]
+src.github = "kubernetes/minikube"
+fetch.url = "https://storage.googleapis.com/minikube/releases/$ver/minikube-linux-amd64"
+
+[kind-bin]
+src.github = "kubernetes-sigs/kind"
+fetch.url = "https://github.com/kubernetes-sigs/kind/releases/download/$ver/kind-linux-amd64"

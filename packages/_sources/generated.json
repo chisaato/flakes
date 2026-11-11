@@ -1,4 +1,19 @@
 {
+    "chart-releaser-bin": {
+        "cargoLock": null,
+        "date": null,
+        "extract": null,
+        "name": "chart-releaser-bin",
+        "passthru": null,
+        "pinned": false,
+        "src": {
+            "name": null,
+            "sha256": "sha256-zka6+ZddEBk7cHCyt0BnUMP2ZBgeNt8/O7tKAL5A3Bs=",
+            "type": "url",
+            "url": "https://github.com/helm/chart-releaser/releases/download/v1.10.1/chart-releaser_1.10.1_linux_amd64.tar.gz"
+        },
+        "version": "1.10.1"
+    },
     "cosign-bin": {
         "cargoLock": null,
         "date": null,
@@ -58,6 +73,66 @@
             "url": "https://github.com/Schniz/fnm/releases/download/v1.39.0/fnm-linux.zip"
         },
         "version": "v1.39.0"
+    },
+    "kind-bin": {
+        "cargoLock": null,
+        "date": null,
+        "extract": null,
+        "name": "kind-bin",
+        "passthru": null,
+        "pinned": false,
+        "src": {
+            "name": null,
+            "sha256": "sha256-ruYVFWFCJ1a3ZKSuKOf0TNpa9anurTzJmFESsd6Njg0=",
+            "type": "url",
+            "url": "https://github.com/kubernetes-sigs/kind/releases/download/v0.33.0/kind-linux-amd64"
+        },
+        "version": "v0.33.0"
+    },
+    "kubectl-bin": {
+        "cargoLock": null,
+        "date": null,
+        "extract": null,
+        "name": "kubectl-bin",
+        "passthru": null,
+        "pinned": false,
+        "src": {
+            "name": null,
+            "sha256": "sha256-wESHUj56p9FJP3gIF0yJnbk9epz1dTFCDNdrm9QV+PQ=",
+            "type": "url",
+            "url": "https://dl.k8s.io/release/v1.37.2/bin/linux/amd64/kubectl"
+        },
+        "version": "v1.37.2"
+    },
+    "minikube-bin": {
+        "cargoLock": null,
+        "date": null,
+        "extract": null,
+        "name": "minikube-bin",
+        "passthru": null,
+        "pinned": false,
+        "src": {
+            "name": null,
+            "sha256": "sha256-tzhJbaAb4Gu6+Axoj1fOJazThJ+7UYFV86iOA+9VWqQ=",
+            "type": "url",
+            "url": "https://storage.googleapis.com/minikube/releases/v1.39.0/minikube-linux-amd64"
+        },
+        "version": "v1.39.0"
+    },
+    "packer-bin": {
+        "cargoLock": null,
+        "date": null,
+        "extract": null,
+        "name": "packer-bin",
+        "passthru": null,
+        "pinned": false,
+        "src": {
+            "name": null,
+            "sha256": "sha256-q7/gz3SYUIQRJlm1PjVl8mT3CiCRTDt8T3ifVPYcJBQ=",
+            "type": "url",
+            "url": "https://releases.hashicorp.com/packer/1.16.2/packer_1.16.2_linux_amd64.zip"
+        },
+        "version": "1.16.2"
     },
     "pixi-bin": {
         "cargoLock": null,

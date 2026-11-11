@@ -6,6 +6,14 @@
   dockerTools,
 }:
 {
+  chart-releaser-bin = {
+    pname = "chart-releaser-bin";
+    version = "1.10.1";
+    src = fetchurl {
+      url = "https://github.com/helm/chart-releaser/releases/download/v1.10.1/chart-releaser_1.10.1_linux_amd64.tar.gz";
+      sha256 = "sha256-zka6+ZddEBk7cHCyt0BnUMP2ZBgeNt8/O7tKAL5A3Bs=";
+    };
+  };
   cosign-bin = {
     pname = "cosign-bin";
     version = "v3.1.4";
@@ -36,6 +44,38 @@
     src = fetchurl {
       url = "https://github.com/Schniz/fnm/releases/download/v1.39.0/fnm-linux.zip";
       sha256 = "sha256-eAdmTznTn8UY2hw1ugGB5LMmdgPEsd7etLX8auRAoiQ=";
+    };
+  };
+  kind-bin = {
+    pname = "kind-bin";
+    version = "v0.33.0";
+    src = fetchurl {
+      url = "https://github.com/kubernetes-sigs/kind/releases/download/v0.33.0/kind-linux-amd64";
+      sha256 = "sha256-ruYVFWFCJ1a3ZKSuKOf0TNpa9anurTzJmFESsd6Njg0=";
+    };
+  };
+  kubectl-bin = {
+    pname = "kubectl-bin";
+    version = "v1.37.2";
+    src = fetchurl {
+      url = "https://dl.k8s.io/release/v1.37.2/bin/linux/amd64/kubectl";
+      sha256 = "sha256-wESHUj56p9FJP3gIF0yJnbk9epz1dTFCDNdrm9QV+PQ=";
+    };
+  };
+  minikube-bin = {
+    pname = "minikube-bin";
+    version = "v1.39.0";
+    src = fetchurl {
+      url = "https://storage.googleapis.com/minikube/releases/v1.39.0/minikube-linux-amd64";
+      sha256 = "sha256-tzhJbaAb4Gu6+Axoj1fOJazThJ+7UYFV86iOA+9VWqQ=";
+    };
+  };
+  packer-bin = {
+    pname = "packer-bin";
+    version = "1.16.2";
+    src = fetchurl {
+      url = "https://releases.hashicorp.com/packer/1.16.2/packer_1.16.2_linux_amd64.zip";
+      sha256 = "sha256-q7/gz3SYUIQRJlm1PjVl8mT3CiCRTDt8T3ifVPYcJBQ=";
     };
   };
   pixi-bin = {
