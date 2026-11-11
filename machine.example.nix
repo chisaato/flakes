@@ -18,6 +18,7 @@
     misc = true; # 杂项 CLI 工具
     kubernetes = true; # Kubernetes 工具链
     golang = true; # Go 工具链
+    ai = true; # AI 工具
     nodejs = true; # Node.js 工具链
     cloud-native = true; # 云原生工具链
     container = true; # 容器工具链

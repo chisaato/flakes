@@ -27,6 +27,7 @@
     ./modules/nix-tools.nix
     ./modules/misc.nix
     ./modules/kubernetes.nix
+    ./modules/ai.nix
     ./modules/golang.nix
     ./modules/nodejs.nix
     ./modules/cloud-native.nix
@@ -36,7 +37,7 @@
 
   # 模块开关配置
   # 默认启用的模块:nix-tools, misc
-  # 按需启用的模块:kubernetes, golang, nodejs, cloud-native, container, desktop
+  # 按需启用的模块:kubernetes, golang, ai, nodejs, cloud-native, container, desktop
   # 开关由本机文件 machine.local.nix(不入 git)覆盖;文件不存在或未写到的模块
   # 使用 defaultModules(全家桶)。注意 desktop 模块自身默认是 false,
   # 因此这里的默认表是唯一事实来源,不要依赖各模块内部的默认值。
@@ -51,6 +52,7 @@
         cloud-native = true;
         container = true;
         desktop = true;
+        ai = true;
       };
     in
     builtins.mapAttrs (_name: enable: { inherit enable; }) (

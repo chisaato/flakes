@@ -3,6 +3,7 @@ rec {
   sourcegit = import ./sourcegit;
   cosign = import ./cosign;
   uv = import ./uv;
+  fnm = import ./fnm;
 
   # 这里可以添加更多 overlays，例如：
   # myoverlay = import ./myoverlay;
@@ -14,6 +15,7 @@ rec {
         sourcegit
         cosign
         uv
+        fnm
         # 添加更多 overlays 到这个列表，例如：
         # myoverlay
       ];
