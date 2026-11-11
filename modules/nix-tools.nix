@@ -19,6 +19,8 @@
       nixpkgs-fmt
       nixpkgs-lint
       nix-update
+      nix-output-monitor
+      nvfetcher
       niv
       direnv
     ];

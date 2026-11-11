@@ -1,129 +1,155 @@
 ---
 name: nix-flake-package-update
-description: Use this skill whenever the user asks to update or create a Nix flake, Home Manager, NixOS, or custom nixpkgs-style package, especially packages using fetchurl, GitHub release binaries, fetchFromGitHub, buildGoModule, version/hash bumps, or fixed-output derivations. It guides the agent to inspect existing package patterns, prefetch real sources to obtain correct Nix hashes instead of guessing, edit minimal package metadata, and verify with Nix parse/eval/build checks. Trigger even when the user simply says a tool has a new version and asks to update their Nix.
+description: 当用户需要更新或新增 Nix flake、Home Manager、NixOS 或本地 custom packages 软件包时调用。优先使用 nvfetcher 进行自动抓取与哈希计算，严格使用 symlinkJoin wrapper 避免 overrideAttrs 破坏官方二进制缓存，并使用 nix eval/build 进行闭环验证。
 disable-model-invocation: true
 ---
 
-# Nix Flake Package Update
+# Nix 软件包升级与源管理规范 (Nix Flake Package Update)
 
-Use this skill to update an existing Nix package or add a new package inside a flake, Home Manager config, NixOS module tree, overlay, or local `packages/` directory. The default scope is binary downloads via `fetchurl` and GitHub source packages via `fetchFromGitHub`; extend cautiously when the repository already uses another source mechanism.
+本技能用于指导 Agent 在本仓库（Flake、Home Manager、Overlays 以及 `packages/` 目录）中**更新现有软件包**或**新增软件包**。
 
-The core habit: fixed-output hashes are evidence, not guesses. Download or prefetch the exact source that the derivation will use, record the resulting Nix hash, then prove the package evaluates and builds.
+---
 
-## First pass
+## 核心准则
 
-1. Locate package definitions and registration points before editing.
-   - Search for the package name, binary name, old version, `fetchurl`, `fetchFromGitHub`, `hash =`, `sha256 =`, `vendorHash`, overlays, and `home.packages` references.
-   - Read the package file and one or two nearby packages to copy local style.
-   - Identify whether the request is an update, a new package, or both.
+1. **自动化优先（拒绝手动算 Hash）**：本仓库全面采用 **`nvfetcher`** 进行版本管理与哈希计算。凡是来自 GitHub Releases 或外部可下载的二进制资产，必须优先配置在 `packages/nvfetcher.toml` 中，通过 `nvfetcher` 全自动更新并生成 `packages/_sources/generated.nix`，禁止人工执行 `nix store prefetch-file`。
+2. **严禁使用 `overrideAttrs` 包装环境变量（保护官方二进制缓存）**：为现有 nixpkgs 软件包注入环境变量（如 `fcitx`、`WAYLAND_DISPLAY`）或命令行参数时，**绝对禁止使用 `overrideAttrs`**（这会破坏 cache.nixos.org 缓存，导致本地耗费数十分钟进行全量源码重编）。必须统一使用 **`symlinkJoin + makeWrapper`**（参考 `uv` 和 `sourcegit` 模式）。
+3. **基于实测验证（No-Link Build）**：所有改动在交付前必须通过 `nix build --no-link --impure` 验证，确保能够成功求值与构建。
 
-2. Classify the source type.
-   - `fetchurl` binary archive: direct tarball/zip/dmg/appimage/deb URL, often with per-platform URL and hash tables.
-   - GitHub release binary: still usually `fetchurl`; use the exact release asset URL.
-   - `fetchFromGitHub`: source archive from owner/repo/rev, often used with language builders.
-   - `buildGoModule`: source hash and `vendorHash` may both need updates.
+---
 
-3. Confirm the upstream release and URL shape.
-   - Prefer existing URL templates when they still work.
-   - Check current release tags/assets when a filename or suffix may have changed.
-   - Do not silently switch mirrors, domains, archive formats, or platform coverage unless the current source is broken or the user asked for it. If switching is needed, mention it in the final summary.
+## 工作流 1：由 `nvfetcher` 托管的软件包（主导与推荐模式）
 
-## Hash workflow
+所有独立的预编译二进制（如 GitHub Releases、DBeaver 官网下载包）统一交由 `packages/nvfetcher.toml` 管理。
 
-For `fetchurl` and GitHub release binaries, prefetch the exact final URL:
+### 1. 配置规则形态
+查看或编辑 `packages/nvfetcher.toml`：
+- **GitHub Release 自动追踪型**（如 `cosign-bin`, `fnm-bin`, `pixi-bin`）：
+  ```toml
+  [tool-bin]
+  src.github = "owner/repo"
+  fetch.url = "https://github.com/owner/repo/releases/download/$ver/tool-$ver-linux-amd64.tar.gz"
+  ```
+- **手动指定版本号型 / 独立商业软件**（如 `dbeaver-ue-bin-linux`）：
+  ```toml
+  [dbeaver-ue-bin-linux]
+  src.manual = "26.2.0"
+  fetch.url = "https://downloads.dbeaver.net/ultimate/$ver/dbeaver-ue-$ver-linux-x86_64.tar.gz"
+  ```
 
-```bash
-nix store prefetch-file --hash-type sha256 --json "https://example.com/tool-1.2.3-linux-x86_64.tar.gz"
-```
+### 2. 执行版本更新
+- **对于 GitHub Releases**：nvfetcher 会自动请求 API 检测最新 Release。
+  ```bash
+  # 仅更新特定包
+  cd packages && nvfetcher -o _sources -f tool-bin
+  # 或更新所有配置
+  cd packages && nvfetcher -o _sources
+  ```
+- **对于 `src.manual` 的软件包（如 DBeaver）**：
+  直接在 `packages/nvfetcher.toml` 中修改版本号（例如 `src.manual = "26.3.0"`），然后运行：
+  ```bash
+  cd packages && nvfetcher -o _sources -f dbeaver-ue-bin-linux
+  ```
+  `nvfetcher` 会自动下载对应资产并计算出正确的 SHA256 写入 `_sources/generated.nix`。
 
-Use the returned `hash` field directly when the package uses SRI hashes:
+### 3. 新增软件包模板
+1. 在 `packages/nvfetcher.toml` 中添加新条目；
+2. 运行 `cd packages && nvfetcher -o _sources -f <package-name>`；
+3. 创建 `packages/<package-name>/default.nix`：
+   ```nix
+   { stdenv, sources, lib, autoPatchelfHook }:
+   stdenv.mkDerivation {
+     pname = "<package-name>";
+     inherit (sources.<package-name>) version src;
+     # 动态链接的 ELF 二进制需引入 autoPatchelfHook
+     nativeBuildInputs = [ autoPatchelfHook ];
+     installPhase = ''
+       install -Dm755 <binary> $out/bin/<binary>
+     '';
+   }
+   ```
+4. 在 `packages/packages.nix` 的 `self_base` 集合中注册；
+5. 若需要全局 NTR 替换同名包，在 `overlays/<package-name>/default.nix` 中指定：
+   ```nix
+   final: prev: {
+     <pkg> = final.<package-name>;
+   }
+   ```
+6. **重要**：必须将新文件加入 Git 暂存区，否则 Flake 无法感知：
+   ```bash
+   git add packages/nvfetcher.toml packages/_sources packages/<package-name>
+   ```
 
-```nix
-hash = "sha256-...=";
-```
+---
 
-If the existing package uses legacy base32 `sha256 = "...";`, either keep the style by using the matching prefetch output/conversion or modernize only if the surrounding code already accepts SRI style. Avoid broad style churn.
+## 工作流 2：软件包环境包装（Wrapper 模式）
 
-For `fetchFromGitHub`, prefetch the source derivation shape when possible:
+当需要对已有 Nix 软件包打补丁或注入环境变量（如输入法环境变量）时：
 
-```bash
-nix-prefetch-github owner repo --rev v1.2.3
-```
+- **错误做法**（导致本地强制源码重编）：
+  ```nix
+  # 严禁：使用 overrideAttrs 破坏二进制缓存
+  final: prev: {
+    foo = prev.foo.overrideAttrs (old: { preInstall = "..."; });
+  }
+  ```
+- **正确做法**（0 秒复用官方预编译二进制）：
+  ```nix
+  final: prev: {
+    foo = prev.symlinkJoin {
+      name = "foo-${prev.foo.version}";
+      paths = [ prev.foo ];
+      nativeBuildInputs = [ prev.makeWrapper ];
+      postBuild = ''
+        wrapProgram $out/bin/foo \
+          --set GTK_IM_MODULE fcitx \
+          --set QT_IM_MODULE fcitx \
+          --set XMODIFIERS @im=fcitx
+      '';
+    };
+  }
+  ```
 
-If `nix-prefetch-github` is unavailable, temporarily use a fake hash only to let Nix report the expected hash, then replace it immediately. Do not leave fake hashes in the final diff.
+---
 
-For `buildGoModule`, expect two hashes:
+## 工作流 3：手动哈希兜底（仅在不适用 nvfetcher 时使用）
 
-- `src.hash` for the source archive.
-- `vendorHash` for vendored Go dependencies. Update `vendorHash` only when the build reports it changed, then rebuild to confirm.
+仅针对无法由 nvfetcher 简单表达的源码构建（如带有 `vendorHash` 的 `buildGoModule`）：
 
-For multi-platform binary packages, compute a hash per enabled platform. Do not invent hashes for commented or unsupported platforms. If only the current host platform is enabled, update only that host's hash.
+1. 使用官方工具预取哈希：
+   ```bash
+   nix store prefetch-file --hash-type sha256 --json "<URL>"
+   ```
+2. 对于 Go 模块：
+   - 更新 `src.hash`；
+   - 临时设 `vendorHash = lib.fakeHash;`；
+   - 运行构建抓取真实 `got: sha256-...` 并替换。
 
-## Editing rules
+---
 
-Keep the diff minimal and aligned with the repository's existing conventions.
+## 验证清单（构建前必做）
 
-For updates:
+每次更新后，务必按以下顺序执行验证：
 
-- Change `version`, `rev`, URL suffixes, and hashes that are actually tied to the new release.
-- Preserve `pname`, `meta`, install phases, wrappers, and module references unless the release requires a structural change.
-- Check whether `passthru.updateScript`, `nix-update`, `niv`, or generated sources exist, but do not assume they work. If an update script is referenced but missing or broken, update manually and mention it.
+1. **暂存全部改动**（保证 Flake 能读取新增文件）：
+   ```bash
+   git add -A
+   ```
+2. **单独验证该软件包构建**：
+   ```bash
+   nix build .#homeConfigurations.<username>.pkgs.<package-name> --impure --no-link
+   ```
+3. **全局 Dry-Run 确认没有意外编译**：
+   ```bash
+   nix build .#homeConfigurations.<username>.activationPackage --dry-run --impure
+   ```
+   检查 `these X derivations will be built`，确保没有大体积源码包被触发无谓编译。
 
-For new packages:
+---
 
-- Copy the closest existing package pattern in the same repo.
-- Add the package to the local registry/overlay (`packages.nix`, overlay file, or equivalent) and to `home.packages` or modules only if the user asked for installation.
-- Include `meta.homepage`, `meta.description`, `meta.license` when known, `meta.mainProgram` for CLI tools, and `platforms` matching the enabled source assets.
+## 检查总结（Checklist）
 
-## Verification
-
-Run checks from cheap to expensive. Prefer commands that avoid writing a `result` symlink when possible.
-
-1. Parse changed Nix files:
-
-```bash
-nix-instantiate --parse path/to/default.nix
-```
-
-2. Evaluate the package or Home Manager package list:
-
-```bash
-nix eval --impure --raw --expr 'let flake = builtins.getFlake "path:/abs/repo"; pkgs = import flake.inputs.nixpkgs { system = "x86_64-linux"; config.allowUnfree = true; overlays = [ flake.overlays.default ]; }; in pkgs.package-name.version'
-```
-
-For Home Manager package membership:
-
-```bash
-nix eval --impure --expr 'let flake = builtins.getFlake "path:/abs/repo"; hm = flake.homeConfigurations.${builtins.getEnv "USER"}; in builtins.any (pkg: (pkg.pname or pkg.name or "") == "package-name") hm.config.home.packages'
-```
-
-3. Build the package:
-
-```bash
-nix build --no-link --impure --expr 'let flake = builtins.getFlake "path:/abs/repo"; pkgs = import flake.inputs.nixpkgs { system = "x86_64-linux"; config.allowUnfree = true; overlays = [ flake.overlays.default ]; }; in pkgs.package-name'
-```
-
-4. If the package provides a CLI and building is cheap, optionally smoke-test the binary from the build result or derivation output. Do not run GUI apps just to prove they launch unless the user explicitly wants manual QA.
-
-If LSP diagnostics for `.nix` files fail because `nixd` is missing or unavailable, do not treat that as a code error. Fall back to the Nix parse/eval/build checks above.
-
-## Final report
-
-Keep the final summary short:
-
-- Package name and old -> new version, or new package name.
-- Files changed.
-- Hashes obtained by prefetch, with the source type or URL when useful.
-- Verification commands that passed.
-- Any notable caveat, such as a source URL domain change, skipped unsupported platforms, missing update script, or pre-existing unrelated worktree changes.
-
-Avoid dumping full build logs unless a failure matters.
-
-## Common pitfalls
-
-- Do not guess hashes or copy hashes from a different asset, platform, archive format, or version.
-- Do not use the GitHub source archive hash for a release binary asset.
-- Do not forget `vendorHash` for Go packages.
-- Do not update commented platform hashes unless you actually fetched those assets and intend to support them.
-- Do not use `nix build` in parallel without `--no-link`; parallel builds can fight over the `result` symlink.
-- Do not commit, push, or run Home Manager switch unless the user explicitly asks.
+- [ ] 是否优先使用了 `nvfetcher` 而非手工抄写 Hash？
+- [ ] 新增或修改的文件是否已通过 `git add` 暂存？
+- [ ] 对官方包的环境变量注入是否采用了 `symlinkJoin + makeWrapper` 保护缓存？
+- [ ] `nix build --no-link` 是否验证通过？

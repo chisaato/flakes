@@ -1,0 +1,23 @@
+# nvfetcher configuration for local packages
+# Run in packages/ directory:
+# nix run nixpkgs#nvfetcher -- -o _sources
+
+[cosign-bin]
+src.github = "sigstore/cosign"
+fetch.url = "https://github.com/sigstore/cosign/releases/download/$ver/cosign-linux-amd64"
+
+[pixi-bin]
+src.github = "prefix-dev/pixi"
+fetch.url = "https://github.com/prefix-dev/pixi/releases/download/$ver/pixi-x86_64-unknown-linux-musl.tar.gz"
+
+[fnm-bin]
+src.github = "Schniz/fnm"
+fetch.url = "https://github.com/Schniz/fnm/releases/download/$ver/fnm-linux.zip"
+
+[dbeaver-ue-bin-linux]
+src.manual = "26.2.0"
+fetch.url = "https://downloads.dbeaver.net/ultimate/$ver/dbeaver-ue-$ver-linux-x86_64.tar.gz"
+
+[dbeaver-te-bin-linux]
+src.manual = "26.2.0"
+fetch.url = "https://downloads.dbeaver.net/team/$ver/dbeaver-te-$ver-linux-x86_64.tar.gz"
