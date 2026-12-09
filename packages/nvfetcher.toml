@@ -43,3 +43,8 @@ fetch.url = "https://storage.googleapis.com/minikube/releases/$ver/minikube-linu
 [kind-bin]
 src.github = "kubernetes-sigs/kind"
 fetch.url = "https://github.com/kubernetes-sigs/kind/releases/download/$ver/kind-linux-amd64"
+
+[antigravity-hub-bin]
+src.webpage = "https://antigravity-hub-auto-updater-974169037036.us-central1.run.app/manifest/latest-x64-linux.yml"
+src.regex = "antigravity-hub/([0-9]+\\.[0-9]+\\.[0-9]+-[0-9]+)/linux-x64/Antigravity"
+fetch.url = "https://storage.googleapis.com/antigravity-public/antigravity-hub/$ver/linux-x64/Antigravity.tar.gz"

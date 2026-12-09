@@ -6,6 +6,14 @@
   dockerTools,
 }:
 {
+  antigravity-hub-bin = {
+    pname = "antigravity-hub-bin";
+    version = "2.38.0-4725664708952064";
+    src = fetchurl {
+      url = "https://storage.googleapis.com/antigravity-public/antigravity-hub/2.38.0-4725664708952064/linux-x64/Antigravity.tar.gz";
+      sha256 = "sha256-fkq2mx5QdPr0OOxmkWvFoezjQFRH/h04FbIOve5P4Hs=";
+    };
+  };
   chart-releaser-bin = {
     pname = "chart-releaser-bin";
     version = "1.10.1";

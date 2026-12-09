@@ -48,8 +48,8 @@
       mariadb
       mongosh
       cloudflared
-      # scrcpy
-      # scrcpy
+      # scrcpy 系列
+      scrcpy
       qtscrcpy
       usque
       # 谷歌 AntiGravity
@@ -59,7 +59,8 @@
       codegraph
       # 中文自动 Pangu
       autocorrect
-      
+      # 终端网易云音乐客户端
+      go-musicfox
     ];
   };
 }

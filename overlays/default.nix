@@ -7,6 +7,7 @@ rec {
   pixi = import ./pixi;
   packer = import ./packer;
   kubernetes = import ./kubernetes;
+  antigravity = import ./antigravity;
 
   # 这里可以添加更多 overlays，例如：
   # myoverlay = import ./myoverlay;
@@ -22,6 +23,7 @@ rec {
         pixi
         packer
         kubernetes
+        antigravity
         # 添加更多 overlays 到这个列表，例如：
         # myoverlay
       ];

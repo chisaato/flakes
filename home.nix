@@ -100,6 +100,9 @@
   programs.home-manager.enable = true;
   # 启用桌面集成
   xdg.enable = true;
+  # 非 NixOS Linux 桌面与 GPU 驱动集成（为 Nix GUI 应用提供 /run/opengl-driver 等支撑）
+  targets.genericLinux.enable = true;
+  targets.genericLinux.gpu.enable = true;
   # 其他集成
   # programs.bash.enable = true;
   # programs.zsh.enable = true;

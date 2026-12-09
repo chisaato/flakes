@@ -28,6 +28,7 @@ let
     kubectl-bin = callPackage ./kubectl-bin { };
     kind-bin = callPackage ./kind-bin { };
     minikube-bin = callPackage ./minikube-bin { };
+    antigravity-hub-bin = callPackage ./antigravity-hub-bin { inherit (pkgs) antigravity-hub; };
   };
 
 in
