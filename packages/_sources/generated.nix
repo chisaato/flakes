@@ -32,18 +32,18 @@
   };
   dbeaver-te-bin-linux = {
     pname = "dbeaver-te-bin-linux";
-    version = "26.2.0";
+    version = "26.3.0";
     src = fetchurl {
-      url = "https://downloads.dbeaver.net/team/26.2.0/dbeaver-te-26.2.0-linux-x86_64.tar.gz";
-      sha256 = "sha256-YoTGIuIBPIf40GpWwMaASiFxJx6EA604wSqD9VPEoHw=";
+      url = "https://downloads.dbeaver.net/team/26.3.0/dbeaver-te-26.3.0-linux-x86_64.tar.gz";
+      sha256 = "sha256-QSOGEJaAwB8Mlo/ufZRXFSZhl8Gd74xr6uf+X+1fLSw=";
     };
   };
   dbeaver-ue-bin-linux = {
     pname = "dbeaver-ue-bin-linux";
-    version = "26.2.0";
+    version = "26.3.0";
     src = fetchurl {
-      url = "https://downloads.dbeaver.net/ultimate/26.2.0/dbeaver-ue-26.2.0-linux-x86_64.tar.gz";
-      sha256 = "sha256-HG/Te1ccS43JFw1dqkwYFFqAij0mwwIYA9aSBbtoIRU=";
+      url = "https://downloads.dbeaver.net/ultimate/26.3.0/dbeaver-ue-26.3.0-linux-x86_64.tar.gz";
+      sha256 = "sha256-qyzKjLyr7hQeG3lOCHah6MBKrXD6oBaCXykWBcCclNM=";
     };
   };
   fnm-bin = {
