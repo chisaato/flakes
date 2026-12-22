@@ -4,7 +4,7 @@
   fetchurl,
   undmg,
   makeWrapper,
-  openjdk21,
+  openjdk25,
   gnused,
   autoPatchelfHook,
   autoSignDarwinBinariesHook,
@@ -103,8 +103,8 @@ stdenvNoCC.mkDerivation (finalAttrs: {
         echo "-javaagent:$out/opt/dbeaver-ue/dbeaver-agent.jar" >> $out/opt/dbeaver-ue/dbeaver.ini
 
         makeWrapper $out/opt/dbeaver-ue/dbeaver $out/bin/dbeaver-ue \
-          --prefix PATH : "${openjdk21}/bin" \
-          --set JAVA_HOME "${openjdk21.home}" \
+          --prefix PATH : "${openjdk25}/bin" \
+          --set JAVA_HOME "${openjdk25.home}" \
           --prefix GIO_EXTRA_MODULES : "${glib-networking}/lib/gio/modules" \
           --prefix LD_LIBRARY_PATH : "$out/lib:${
             lib.makeLibraryPath [
@@ -136,8 +136,8 @@ stdenvNoCC.mkDerivation (finalAttrs: {
         mkdir -p $out/{Applications/dbeaver.app,bin}
         cp -R . $out/Applications/dbeaver.app
         wrapProgram $out/Applications/dbeaver.app/Contents/MacOS/dbeaver \
-          --prefix PATH : "${openjdk21}/bin" \
-          --set JAVA_HOME "${openjdk21.home}"
+          --prefix PATH : "${openjdk25}/bin" \
+          --set JAVA_HOME "${openjdk25.home}"
         makeWrapper $out/{Applications/dbeaver.app/Contents/MacOS/dbeaver,bin/dbeaver}
 
         runHook postInstall

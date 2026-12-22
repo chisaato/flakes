@@ -5,6 +5,7 @@ rec {
   uv = import ./uv;
   fnm = import ./fnm;
   pixi = import ./pixi;
+  musicfox = import ./musicfox;
   packer = import ./packer;
   kubernetes = import ./kubernetes;
   antigravity = import ./antigravity;
@@ -21,6 +22,7 @@ rec {
         uv
         fnm
         pixi
+        musicfox
         packer
         kubernetes
         antigravity

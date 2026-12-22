@@ -24,10 +24,10 @@
   };
   cosign-bin = {
     pname = "cosign-bin";
-    version = "v3.1.4";
+    version = "v3.1.7";
     src = fetchurl {
-      url = "https://github.com/sigstore/cosign/releases/download/v3.1.4/cosign-linux-amd64";
-      sha256 = "sha256-Qk4sl9C0X9emtgiofwkPNWM/TCPs5fCS1Iu6Ear0u/o=";
+      url = "https://github.com/sigstore/cosign/releases/download/v3.1.7/cosign-linux-amd64";
+      sha256 = "sha256-Uckd5NGkKHLbAGe0hRgXXoywj2wdU8Ib3IyxxVL1Ov4=";
     };
   };
   dbeaver-te-bin-linux = {
@@ -64,10 +64,10 @@
   };
   kubectl-bin = {
     pname = "kubectl-bin";
-    version = "v1.37.2";
+    version = "v1.38.0";
     src = fetchurl {
-      url = "https://dl.k8s.io/release/v1.37.2/bin/linux/amd64/kubectl";
-      sha256 = "sha256-wESHUj56p9FJP3gIF0yJnbk9epz1dTFCDNdrm9QV+PQ=";
+      url = "https://dl.k8s.io/release/v1.38.0/bin/linux/amd64/kubectl";
+      sha256 = "sha256-GSYWnnzGtNtBFX6lRPtSPvK/YQYC0mhYOeVij+qcbN0=";
     };
   };
   minikube-bin = {
@@ -78,20 +78,28 @@
       sha256 = "sha256-tzhJbaAb4Gu6+Axoj1fOJazThJ+7UYFV86iOA+9VWqQ=";
     };
   };
+  musicfox-bin = {
+    pname = "musicfox-bin";
+    version = "5.4.0";
+    src = fetchurl {
+      url = "https://github.com/go-musicfox/go-musicfox/releases/download/v5.4.0/go-musicfox_5.4.0_linux_amd64.zip";
+      sha256 = "sha256-WXYFiBRiBuavkDvxRNtyfriVpZNP85/2T6e7o7stfQs=";
+    };
+  };
   packer-bin = {
     pname = "packer-bin";
-    version = "1.16.2";
+    version = "1.16.3";
     src = fetchurl {
-      url = "https://releases.hashicorp.com/packer/1.16.2/packer_1.16.2_linux_amd64.zip";
-      sha256 = "sha256-q7/gz3SYUIQRJlm1PjVl8mT3CiCRTDt8T3ifVPYcJBQ=";
+      url = "https://releases.hashicorp.com/packer/1.16.3/packer_1.16.3_linux_amd64.zip";
+      sha256 = "sha256-nWJYZqI5WDZS5uohAjSr/WQWonRZzUguWgOoRblybWw=";
     };
   };
   pixi-bin = {
     pname = "pixi-bin";
-    version = "v0.84.2";
+    version = "v0.87.0";
     src = fetchurl {
-      url = "https://github.com/prefix-dev/pixi/releases/download/v0.84.2/pixi-x86_64-unknown-linux-musl.tar.gz";
-      sha256 = "sha256-bSpXa94KeyZTOgaP7Arqbk7iHDZmjvwdxz/OkBEJBq4=";
+      url = "https://github.com/prefix-dev/pixi/releases/download/v0.87.0/pixi-x86_64-unknown-linux-musl.tar.gz";
+      sha256 = "sha256-ixAfYPzXo3kuV4j5JHf55dd6t6pX8wqyXiRPv3usaqc=";
     };
   };
 }

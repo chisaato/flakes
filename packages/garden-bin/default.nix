@@ -8,10 +8,10 @@
 
 stdenv.mkDerivation rec {
   name = "garden-bin";
-  version = "0.14.7";
+  version = "0.14.20";
   src = fetchurl {
     url = "https://github.com/garden-io/garden/releases/download/${version}/garden-${version}-linux-amd64.tar.gz";
-    sha256 = "113cach2srja2x6gqxv8jcn57jxsdzwwjmhzn0nhcavl95m715p5";
+    sha256 = "01f5mavrl4kaz451awmrcs6wpi8v7ld41sya66l5rjq03r4liqc3";
   };
   sourceRoot = ".";
   passthru.updateScript = nix-update-script { };

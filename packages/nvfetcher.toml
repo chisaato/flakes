@@ -44,7 +44,14 @@ fetch.url = "https://storage.googleapis.com/minikube/releases/$ver/minikube-linu
 src.github = "kubernetes-sigs/kind"
 fetch.url = "https://github.com/kubernetes-sigs/kind/releases/download/$ver/kind-linux-amd64"
 
+[musicfox-bin]
+src.github = "go-musicfox/go-musicfox"
+src.prefix = "v"
+fetch.url = "https://github.com/go-musicfox/go-musicfox/releases/download/v$ver/go-musicfox_$ver_linux_amd64.zip"
+
 [antigravity-hub-bin]
-src.webpage = "https://antigravity-hub-auto-updater-974169037036.us-central1.run.app/manifest/latest-x64-linux.yml"
-src.regex = "antigravity-hub/([0-9]+\\.[0-9]+\\.[0-9]+-[0-9]+)/linux-x64/Antigravity"
+# 手动钉在 2.38.0：上游 2.42.0 起 manifest 首选 .AppImage，tar.gz 虽仍存在但内部
+# 结构已变为 Antigravity-x64/ 且不再含 antigravity 主程序，nixpkgs antigravity-hub
+# 包装失败。待上游恢复结构或重构打包后再解除钉版。
+src.manual = "2.38.0-4725664708952064"
 fetch.url = "https://storage.googleapis.com/antigravity-public/antigravity-hub/$ver/linux-x64/Antigravity.tar.gz"

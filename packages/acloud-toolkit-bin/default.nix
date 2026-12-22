@@ -6,24 +6,24 @@
 }:
 
 let
-  version = "1.18.1";
+  version = "1.21.0";
 
   sources = {
     "x86_64-linux" = {
       url = "https://github.com/avisi-cloud/acloud-toolkit/releases/download/v${version}/acloud-toolkit_${version}_linux_amd64.tar.gz";
-      hash = "sha256-9d66ydANLt0sk90B40QULFrVfuKVULqTYVf18MViF/M=";
+      hash = "sha256-HCCG89YnJRoQJMNLtHY8qY3018+zZcAPBml8NKsKyuk=";
     };
     "aarch64-linux" = {
       url = "https://github.com/avisi-cloud/acloud-toolkit/releases/download/v${version}/acloud-toolkit_${version}_linux_arm64.tar.gz";
-      hash = "sha256-INMFO8XQVthgFq+lsHI2t0Me5eSJHnmInNIyM/PRpwM=";
+      hash = "sha256-CboAsXBkgYVqCrjbPrclzqromkwMCQ4azeQqaWISS0A=";
     };
     "x86_64-darwin" = {
       url = "https://github.com/avisi-cloud/acloud-toolkit/releases/download/v${version}/acloud-toolkit_${version}_darwin_amd64.tar.gz";
-      hash = "sha256-NLjT8JcE7b3Hiq0+GRpjW8Mr5uYlmsQMnSiXZlymosQ=";
+      hash = "sha256-QUqfZWPiR6t3zMNnh57414zAlz+H4nquiPZAOad0q30=";
     };
     "aarch64-darwin" = {
       url = "https://github.com/avisi-cloud/acloud-toolkit/releases/download/v${version}/acloud-toolkit_${version}_darwin_arm64.tar.gz";
-      hash = "sha256-rpK4AeJr5qKFjYcARSEL0DHvrotwJbH0HUkDp+91J+8=";
+      hash = "sha256-fbuGx5NMnNCBP2dclVEJf2VzJJlLvUF5PLaBLLz/1OU=";
     };
   };
 

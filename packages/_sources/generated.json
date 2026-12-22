@@ -38,11 +38,11 @@
         "pinned": false,
         "src": {
             "name": null,
-            "sha256": "sha256-Qk4sl9C0X9emtgiofwkPNWM/TCPs5fCS1Iu6Ear0u/o=",
+            "sha256": "sha256-Uckd5NGkKHLbAGe0hRgXXoywj2wdU8Ib3IyxxVL1Ov4=",
             "type": "url",
-            "url": "https://github.com/sigstore/cosign/releases/download/v3.1.4/cosign-linux-amd64"
+            "url": "https://github.com/sigstore/cosign/releases/download/v3.1.7/cosign-linux-amd64"
         },
-        "version": "v3.1.4"
+        "version": "v3.1.7"
     },
     "dbeaver-te-bin-linux": {
         "cargoLock": null,
@@ -113,11 +113,11 @@
         "pinned": false,
         "src": {
             "name": null,
-            "sha256": "sha256-wESHUj56p9FJP3gIF0yJnbk9epz1dTFCDNdrm9QV+PQ=",
+            "sha256": "sha256-GSYWnnzGtNtBFX6lRPtSPvK/YQYC0mhYOeVij+qcbN0=",
             "type": "url",
-            "url": "https://dl.k8s.io/release/v1.37.2/bin/linux/amd64/kubectl"
+            "url": "https://dl.k8s.io/release/v1.38.0/bin/linux/amd64/kubectl"
         },
-        "version": "v1.37.2"
+        "version": "v1.38.0"
     },
     "minikube-bin": {
         "cargoLock": null,
@@ -134,6 +134,21 @@
         },
         "version": "v1.39.0"
     },
+    "musicfox-bin": {
+        "cargoLock": null,
+        "date": null,
+        "extract": null,
+        "name": "musicfox-bin",
+        "passthru": null,
+        "pinned": false,
+        "src": {
+            "name": null,
+            "sha256": "sha256-WXYFiBRiBuavkDvxRNtyfriVpZNP85/2T6e7o7stfQs=",
+            "type": "url",
+            "url": "https://github.com/go-musicfox/go-musicfox/releases/download/v5.4.0/go-musicfox_5.4.0_linux_amd64.zip"
+        },
+        "version": "5.4.0"
+    },
     "packer-bin": {
         "cargoLock": null,
         "date": null,
@@ -143,11 +158,11 @@
         "pinned": false,
         "src": {
             "name": null,
-            "sha256": "sha256-q7/gz3SYUIQRJlm1PjVl8mT3CiCRTDt8T3ifVPYcJBQ=",
+            "sha256": "sha256-nWJYZqI5WDZS5uohAjSr/WQWonRZzUguWgOoRblybWw=",
             "type": "url",
-            "url": "https://releases.hashicorp.com/packer/1.16.2/packer_1.16.2_linux_amd64.zip"
+            "url": "https://releases.hashicorp.com/packer/1.16.3/packer_1.16.3_linux_amd64.zip"
         },
-        "version": "1.16.2"
+        "version": "1.16.3"
     },
     "pixi-bin": {
         "cargoLock": null,
@@ -158,10 +173,10 @@
         "pinned": false,
         "src": {
             "name": null,
-            "sha256": "sha256-bSpXa94KeyZTOgaP7Arqbk7iHDZmjvwdxz/OkBEJBq4=",
+            "sha256": "sha256-ixAfYPzXo3kuV4j5JHf55dd6t6pX8wqyXiRPv3usaqc=",
             "type": "url",
-            "url": "https://github.com/prefix-dev/pixi/releases/download/v0.84.2/pixi-x86_64-unknown-linux-musl.tar.gz"
+            "url": "https://github.com/prefix-dev/pixi/releases/download/v0.87.0/pixi-x86_64-unknown-linux-musl.tar.gz"
         },
-        "version": "v0.84.2"
+        "version": "v0.87.0"
     }
 }
