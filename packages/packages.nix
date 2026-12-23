@@ -23,13 +23,16 @@ let
     acloud-toolkit-bin = callPackage ./acloud-toolkit-bin { };
     cosign-bin = callPackage ./cosign-bin { };
     pixi-bin = callPackage ./pixi-bin { };
-    musicfox-bin = callPackage ./musicfox-bin { };
+    musicfox = callPackage ./musicfox { };
     fnm-bin = callPackage ./fnm-bin { };
     packer-bin = callPackage ./packer-bin { };
     kubectl-bin = callPackage ./kubectl-bin { };
     kind-bin = callPackage ./kind-bin { };
     minikube-bin = callPackage ./minikube-bin { };
+    antigravity-appimage = callPackage ./antigravity-appimage { };
     antigravity-hub-bin = callPackage ./antigravity-hub-bin { inherit (pkgs) antigravity-hub; };
+    antigravity-cli-bin = callPackage ./antigravity-cli-bin { inherit (pkgs) antigravity-cli; };
+    antigravity-cli-selfupdate = callPackage ./antigravity-cli-selfupdate { };
   };
 
 in

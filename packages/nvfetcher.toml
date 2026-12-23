@@ -44,14 +44,26 @@ fetch.url = "https://storage.googleapis.com/minikube/releases/$ver/minikube-linu
 src.github = "kubernetes-sigs/kind"
 fetch.url = "https://github.com/kubernetes-sigs/kind/releases/download/$ver/kind-linux-amd64"
 
-[musicfox-bin]
-src.github = "go-musicfox/go-musicfox"
-src.prefix = "v"
-fetch.url = "https://github.com/go-musicfox/go-musicfox/releases/download/v$ver/go-musicfox_$ver_linux_amd64.zip"
+[musicfox]
+src.github_tag = "go-musicfox/go-musicfox"
+fetch.github = "go-musicfox/go-musicfox"
 
 [antigravity-hub-bin]
-# 手动钉在 2.38.0：上游 2.42.0 起 manifest 首选 .AppImage，tar.gz 虽仍存在但内部
-# 结构已变为 Antigravity-x64/ 且不再含 antigravity 主程序，nixpkgs antigravity-hub
-# 包装失败。待上游恢复结构或重构打包后再解除钉版。
-src.manual = "2.38.0-4725664708952064"
+# 从官方自动更新 manifest 提取最新 version-buildId，但拉取 tar.gz 用于原生 Nix 打包（无需 AppImage/应用内自更新）
+src.webpage = "https://antigravity-hub-auto-updater-974169037036.us-central1.run.app/manifest/latest-x64-linux.yml"
+src.regex = "antigravity-hub/([0-9]+\\.[0-9]+\\.[0-9]+-[0-9]+)/linux-x64/Antigravity"
 fetch.url = "https://storage.googleapis.com/antigravity-public/antigravity-hub/$ver/linux-x64/Antigravity.tar.gz"
+
+[antigravity-cli-bin]
+# 从官方 latest + manifest.json 提取带 buildId 的版本号，拉取原生 tar.gz 作为纯 Nix 保底包
+src.cmd = "ver=$(curl -fsSL https://storage.googleapis.com/antigravity-public/antigravity-cli/latest) && curl -fsSL \"https://storage.googleapis.com/antigravity-public/antigravity-cli/$ver/manifest.json\" | jq -r '.platforms[\"linux-x64\"].url' | sed -n 's|.*/antigravity-cli/\\([^/]*\\)/linux-x64/.*|\\1|p'"
+fetch.url = "https://storage.googleapis.com/antigravity-public/antigravity-cli/$ver/linux-x64/cli_linux_x64.tar.gz"
+
+[garden-bin]
+src.github = "garden-io/garden"
+fetch.url = "https://github.com/garden-io/garden/releases/download/$ver/garden-$ver-linux-amd64.tar.gz"
+
+[acloud-toolkit-bin]
+src.github = "avisi-cloud/acloud-toolkit"
+src.prefix = "v"
+fetch.url = "https://github.com/avisi-cloud/acloud-toolkit/releases/download/v$ver/acloud-toolkit_$ver_linux_amd64.tar.gz"

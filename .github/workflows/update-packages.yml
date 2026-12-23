@@ -1,0 +1,129 @@
+name: Update Prebuilt Packages
+
+on:
+  schedule:
+    - cron: '23 19 */2 * *'
+  workflow_dispatch:
+    inputs:
+      filter:
+        description: 'Optional regex passed to nvfetcher -f (e.g. ^(garden-bin|musicfox)$)'
+        required: false
+        default: ''
+        type: string
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: update-packages
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Nix
+        uses: DeterminateSystems/nix-installer-action@main
+
+      - name: Enable Magic Nix Cache
+        uses: DeterminateSystems/magic-nix-cache-action@main
+
+      - name: Run nvfetcher
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NIX_CONFIG: "access-tokens = github.com=${{ secrets.GITHUB_TOKEN }}"
+          FILTER: ${{ inputs.filter }}
+        run: |
+          keyfile=$(mktemp /tmp/nvfetcher-key.XXXXXX.toml)
+          trap 'rm -f "$keyfile"' EXIT
+          chmod 600 "$keyfile"
+          printf '[keys]\ngithub = "%s"\n' "$GITHUB_TOKEN" > "$keyfile"
+
+          args=(-o _sources -k "$keyfile" --keep-going)
+          if [[ -n "$FILTER" ]]; then
+            args+=(-f "$FILTER")
+          fi
+
+          cd packages
+          nix run --inputs-from .. nixpkgs#nvfetcher -- "${args[@]}"
+
+      - name: Check changes and generate PR body
+        id: changes
+        run: |
+          if git diff --quiet packages/_sources/; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "musicfox_changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+          old_json=$(mktemp /tmp/old-generated.XXXXXX.json)
+          trap 'rm -f "$old_json"' EXIT
+          git show HEAD:packages/_sources/generated.json > "$old_json"
+
+          {
+            echo "## Package Updates"
+            echo ""
+            echo "| Package | Old | New |"
+            echo "| --- | --- | --- |"
+            jq -rn --slurpfile old "$old_json" --slurpfile new packages/_sources/generated.json '
+              ($old[0] // {}) as $o |
+              ($new[0] // {}) as $n |
+              ([$o, $n] | map(keys) | add | unique)[] as $k |
+              ($o[$k].version // "none") as $ov |
+              ($n[$k].version // "removed") as $nv |
+              select($ov != $nv) |
+              "| `\($k)` | `\($ov)` | `\($nv)` |"
+            '
+          } > /tmp/pr-body.md
+
+          musicfox_changed=$(jq -rn --slurpfile old "$old_json" --slurpfile new packages/_sources/generated.json '
+            if (($old[0].musicfox.version // "") != ($new[0].musicfox.version // "")) then "true" else "false" end
+          ')
+          echo "musicfox_changed=$musicfox_changed" >> "$GITHUB_OUTPUT"
+
+      - name: Verify musicfox build
+        id: verify-musicfox
+        if: steps.changes.outputs.musicfox_changed == 'true'
+        continue-on-error: true
+        env:
+          NIX_CONFIG: "access-tokens = github.com=${{ secrets.GITHUB_TOKEN }}"
+        run: |
+          if nix build --no-link --impure --expr '
+            let
+              flake = builtins.getFlake (toString ./.);
+              pkgs = import flake.inputs.nixpkgs {
+                system = "x86_64-linux";
+                config.allowUnfree = true;
+                overlays = [ flake.overlays.default ];
+              };
+            in pkgs.musicfox
+          '; then
+            {
+              echo ""
+              echo "### Verification"
+              echo "- \`musicfox\`: \`nix build\` succeeded."
+            } >> /tmp/pr-body.md
+          else
+            {
+              echo ""
+              echo "### Verification"
+              echo "- \`musicfox\`: \`nix build\` **failed** — please check \`vendorHash\` or \`packages/musicfox/patches/0001-playlist-full-fetch-and-cache.patch\` before merging."
+            } >> /tmp/pr-body.md
+            exit 1
+          fi
+
+      - name: Create Pull Request
+        if: steps.changes.outputs.changed == 'true'
+        uses: peter-evans/create-pull-request@v7
+        with:
+          branch: auto/update-packages
+          delete-branch: true
+          commit-message: "chore(packages): update nvfetcher sources"
+          title: "chore(packages): update prebuilt packages"
+          body-path: /tmp/pr-body.md

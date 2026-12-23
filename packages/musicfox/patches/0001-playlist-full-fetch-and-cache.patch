@@ -1,0 +1,521 @@
+diff --git a/internal/automator/autoplayer.go b/internal/automator/autoplayer.go
+index dabc388..99e55ff 100644
+--- a/internal/automator/autoplayer.go
++++ b/internal/automator/autoplayer.go
+@@ -37,7 +37,7 @@ func (p *AutoPlayer) Start() error {
+ 		return errors.New("账号未登录")
+ 	}
+ 	var (
+-		getAll bool
++		getAll = configs.AppConfig.Player.ShowAllSongsOfPlaylist
+ 		songs  []structs.Song
+ 		index  int
+ 		mode   = p.options.Mode
+diff --git a/internal/netease/song.go b/internal/netease/song.go
+index 70d8c50..7a02f10 100644
+--- a/internal/netease/song.go
++++ b/internal/netease/song.go
+@@ -1,17 +1,28 @@
+ package netease
+ 
+ import (
++	"log/slog"
+ 	"strconv"
+ 	"strings"
++	"time"
+ 
+ 	"github.com/buger/jsonparser"
+ 	"github.com/go-musicfox/netease-music/service"
+ 
++	"github.com/go-musicfox/go-musicfox/internal/storage"
+ 	"github.com/go-musicfox/go-musicfox/internal/structs"
+ 	_struct "github.com/go-musicfox/go-musicfox/utils/struct"
+ )
+ 
+-const songDetailBatchSize = 500
++const (
++	songDetailBatchSize  = 500
++	songDetailBatchDelay = 50 * time.Millisecond
++)
++
++var songDetailRetryDelays = []time.Duration{
++	200 * time.Millisecond,
++	500 * time.Millisecond,
++}
+ 
+ func FetchDailySongs() (playlist []structs.Song, err error) {
+ 	recommendSongs := service.RecommendSongsService{}
+@@ -72,50 +83,162 @@ func FetchSongsByIDs(ids []int64) ([]structs.Song, _struct.ResCode) {
+ func fetchSongsByIDs(ids []int64) (_struct.ResCode, []structs.Song) {
+ 	songs := make([]structs.Song, 0, len(ids))
+ 	for start := 0; start < len(ids); start += songDetailBatchSize {
++		if start > 0 && songDetailBatchDelay > 0 {
++			time.Sleep(songDetailBatchDelay)
++		}
+ 		end := min(start+songDetailBatchSize, len(ids))
+ 		idStrings := make([]string, 0, end-start)
+ 		for _, id := range ids[start:end] {
+ 			idStrings = append(idStrings, strconv.FormatInt(id, 10))
+ 		}
+-		detail := service.SongDetailService{Ids: strings.Join(idStrings, ",")}
++		batchCode, batchSongs := fetchSongDetailBatchWithRetry(strings.Join(idStrings, ","))
++		if batchCode != _struct.Success {
++			return batchCode, nil
++		}
++		songs = append(songs, batchSongs...)
++	}
++	return _struct.Success, songs
++}
++
++func fetchSongDetailBatchWithRetry(idsParam string) (_struct.ResCode, []structs.Song) {
++	var codeType _struct.ResCode
++	for attempt := 0; attempt <= len(songDetailRetryDelays); attempt++ {
++		detail := service.SongDetailService{Ids: idsParam}
+ 		code, response := detail.SongDetail()
+-		if codeType := resolveResponseCode(code, response); codeType != _struct.Success {
++		codeType = resolveResponseCode(code, response)
++		if codeType == _struct.Success {
++			var batch []structs.Song
++			_, _ = jsonparser.ArrayEach(response, func(value []byte, _ jsonparser.ValueType, _ int, _ error) {
++				if song, err := structs.NewSongFromShortNameSongsJson(value); err == nil {
++					batch = append(batch, song)
++				}
++			}, "songs")
++			return _struct.Success, batch
++		}
++		if codeType != _struct.TooManyRequests && codeType != _struct.NetworkError {
+ 			return codeType, nil
+ 		}
+-		_, _ = jsonparser.ArrayEach(response, func(value []byte, _ jsonparser.ValueType, _ int, _ error) {
+-			if song, err := structs.NewSongFromShortNameSongsJson(value); err == nil {
+-				songs = append(songs, song)
+-			}
+-		}, "songs")
++		if attempt < len(songDetailRetryDelays) {
++			time.Sleep(songDetailRetryDelays[attempt])
++		}
+ 	}
+-	return _struct.Success, songs
++	return codeType, nil
+ }
+ 
+-func FetchSongsOfPlaylist(playlistID int64, getAll bool) (codeType _struct.ResCode, songs []structs.Song) {
+-	var (
+-		code     float64
+-		response []byte
+-	)
+-	if !getAll {
+-		playlistDetail := service.PlaylistDetailService{Id: strconv.FormatInt(playlistID, 10), S: "0"} // 最近S个收藏者，设为0
+-		code, response = playlistDetail.PlaylistDetail()
+-	} else {
+-		allTrack := service.PlaylistTrackAllService{Id: strconv.FormatInt(playlistID, 10), S: "0"} // 最近S个收藏者，设为0
+-		code, response = allTrack.AllTracks()
++func equalInt64Slice(a, b []int64) bool {
++	if len(a) != len(b) {
++		return false
+ 	}
++	for i := range a {
++		if a[i] != b[i] {
++			return false
++		}
++	}
++	return true
++}
++
++func FetchSongsOfPlaylist(playlistID int64, getAll bool) (codeType _struct.ResCode, songs []structs.Song) {
++	playlistDetail := service.PlaylistDetailService{Id: strconv.FormatInt(playlistID, 10), S: "0"} // 最近S个收藏者，设为0
++	code, response := playlistDetail.PlaylistDetail()
+ 	if codeType = resolveResponseCode(code, response); codeType != _struct.Success {
+ 		return
+ 	}
+ 	if _, _, _, err := jsonparser.Get(response, "playlist"); err != nil {
+ 		return _struct.NetworkError, nil
+ 	}
+-	songs = _struct.GetSongsOfPlaylist(response)
+-	if len(songs) == 0 {
+-		if trackIDs := extractPlaylistTrackIDs(response); len(trackIDs) > 0 {
+-			codeType, songs = fetchSongsByIDs(trackIDs)
++
++	tracks := _struct.GetSongsOfPlaylist(response)
++	trackIDs := extractPlaylistTrackIDs(response)
++
++	if !getAll {
++		if len(tracks) == 0 && len(trackIDs) > 0 {
++			return fetchSongsByIDs(trackIDs)
+ 		}
++		return _struct.Success, tracks
+ 	}
+-	return
++
++	if len(trackIDs) == 0 {
++		return _struct.Success, tracks
++	}
++
++	trackUpdateTime, _ := jsonparser.GetInt(response, "playlist", "trackUpdateTime")
++	cached, hasCache := storage.LoadPlaylistCache(playlistID)
++	if hasCache &&
++		trackUpdateTime > 0 &&
++		cached.TrackUpdateTime == trackUpdateTime &&
++		equalInt64Slice(cached.TrackIDs, trackIDs) &&
++		len(cached.Songs) == len(trackIDs) {
++		return _struct.Success, cached.Songs
++	}
++
++	songMap := make(map[int64]structs.Song, len(trackIDs))
++	if hasCache {
++		for _, song := range cached.Songs {
++			if song.Id > 0 {
++				songMap[song.Id] = song
++			}
++		}
++	}
++	for _, song := range tracks {
++		if song.Id > 0 {
++			songMap[song.Id] = song
++		}
++	}
++
++	missingIDs := make([]int64, 0)
++	seenMissing := make(map[int64]struct{})
++	for _, id := range trackIDs {
++		if _, ok := songMap[id]; ok {
++			continue
++		}
++		if _, dup := seenMissing[id]; dup {
++			continue
++		}
++		seenMissing[id] = struct{}{}
++		missingIDs = append(missingIDs, id)
++	}
++
++	allFetched := true
++	if len(missingIDs) > 0 {
++		fetchCode, fetched := fetchSongsByIDs(missingIDs)
++		if fetchCode != _struct.Success {
++			if len(songMap) == 0 {
++				return fetchCode, nil
++			}
++			allFetched = false
++			slog.Warn("playlist: failed to fetch missing tracks, returning partial list",
++				"playlistID", playlistID,
++				"missingCount", len(missingIDs),
++				"code", fetchCode,
++			)
++		} else {
++			for _, song := range fetched {
++				if song.Id > 0 {
++					songMap[song.Id] = song
++				}
++			}
++		}
++	}
++
++	songs = make([]structs.Song, 0, len(trackIDs))
++	for _, id := range trackIDs {
++		if song, ok := songMap[id]; ok {
++			songs = append(songs, song)
++		}
++	}
++
++	if allFetched && len(songs) > 0 {
++		if err := storage.SavePlaylistCache(storage.PlaylistCache{
++			PlaylistID:      playlistID,
++			TrackUpdateTime: trackUpdateTime,
++			TrackIDs:        trackIDs,
++			Songs:           songs,
++		}); err != nil {
++			slog.Warn("playlist: failed to save playlist cache", "playlistID", playlistID, "error", err)
++		}
++	}
++
++	return _struct.Success, songs
+ }
+ 
+ func FetchLikeSongs(userID int64, getAll bool) (playlist []structs.Song, err error) {
+diff --git a/internal/netease/song_playlist_cache_test.go b/internal/netease/song_playlist_cache_test.go
+new file mode 100644
+index 0000000..dba03d9
+--- /dev/null
++++ b/internal/netease/song_playlist_cache_test.go
+@@ -0,0 +1,187 @@
++package netease
++
++import (
++	"encoding/json"
++	"fmt"
++	"io"
++	"net/http"
++	"net/http/cookiejar"
++	"path/filepath"
++	"strconv"
++	"strings"
++	"testing"
++
++	"github.com/go-musicfox/netease-music/util"
++
++	"github.com/go-musicfox/go-musicfox/internal/storage"
++	_struct "github.com/go-musicfox/go-musicfox/utils/struct"
++)
++
++func buildSongJSON(id int64) string {
++	return fmt.Sprintf(`{"id":%d,"name":"Song-%d","dt":180000,"ar":[{"id":1,"name":"Artist"}],"al":{"id":1,"name":"Album","picUrl":"https://example.com/%d.jpg"}}`, id, id, id)
++}
++
++func buildPlaylistDetailResponse(playlistID, trackUpdateTime int64, trackIDs []int64, trackCount int) string {
++	idEntries := make([]string, len(trackIDs))
++	for i, id := range trackIDs {
++		idEntries[i] = fmt.Sprintf(`{"id":%d}`, id)
++	}
++	tracks := make([]string, 0, trackCount)
++	for i := 0; i < trackCount && i < len(trackIDs); i++ {
++		tracks = append(tracks, buildSongJSON(trackIDs[i]))
++	}
++	return fmt.Sprintf(
++		`{"code":200,"playlist":{"id":%d,"name":"TestPlaylist","trackUpdateTime":%d,"trackIds":[%s],"tracks":[%s]}}`,
++		playlistID,
++		trackUpdateTime,
++		strings.Join(idEntries, ","),
++		strings.Join(tracks, ","),
++	)
++}
++
++func mockSongNetwork(t *testing.T, handler func(*http.Request) (*http.Response, error)) {
++	t.Helper()
++	transport := http.DefaultTransport
++	jar := util.GetGlobalCookieJar()
++	unm := util.UNMSwitch
++	cleanJar, _ := cookiejar.New(nil)
++	util.SetGlobalCookieJar(cleanJar)
++	util.UNMSwitch = false
++	http.DefaultTransport = rankRoundTripper(handler)
++	t.Cleanup(func() {
++		http.DefaultTransport = transport
++		util.SetGlobalCookieJar(jar)
++		util.UNMSwitch = unm
++	})
++}
++
++func parseRequestedSongIDs(t *testing.T, req *http.Request) []int64 {
++	t.Helper()
++	bodyBytes, err := io.ReadAll(req.Body)
++	if err != nil {
++		t.Fatalf("read request body: %v", err)
++	}
++	// Note: util.CreateRequest encrypts payload in weapi mode; for unit tests we
++	// don't need to decrypt when we control the test sequence, or we can inspect
++	// raw form if unencrypted. This helper is a placeholder for future checks.
++	_ = bodyBytes
++	return nil
++}
++
++func TestFetchSongsOfPlaylistFullAndIncrementalCache(t *testing.T) {
++	cleanupDB, err := storage.OpenTestDB(filepath.Join(t.TempDir(), "musicfox.db"))
++	if err != nil {
++		t.Fatalf("OpenTestDB failed: %v", err)
++	}
++	t.Cleanup(cleanupDB)
++
++	const playlistID int64 = 123456
++	allIDs := make([]int64, 1205)
++	for i := range allIDs {
++		allIDs[i] = int64(i + 1)
++	}
++
++	var (
++		detailCalls     int
++		songDetailCalls int
++		currentUpdate   int64 = 1000
++		currentIDs            = allIDs
++		initialTracks         = 1000
++	)
++
++	mockSongNetwork(t, func(req *http.Request) (*http.Response, error) {
++		switch req.URL.Path {
++		case "/weapi/v6/playlist/detail":
++			detailCalls++
++			body := buildPlaylistDetailResponse(playlistID, currentUpdate, currentIDs, initialTracks)
++			return &http.Response{
++				StatusCode: http.StatusOK,
++				Header:     make(http.Header),
++				Body:       io.NopCloser(strings.NewReader(body)),
++				Request:    req,
++			}, nil
++		case "/weapi/v3/song/detail":
++			songDetailCalls++
++			var songs []string
++			if currentUpdate == 1000 {
++				// First full fetch: missing IDs are 1001..1205
++				for id := int64(1001); id <= 1205; id++ {
++					songs = append(songs, buildSongJSON(id))
++				}
++			} else {
++				// Incremental update: only ID 2001 is newly added and missing
++				songs = append(songs, buildSongJSON(2001))
++			}
++			body := fmt.Sprintf(`{"code":200,"songs":[%s]}`, strings.Join(songs, ","))
++			return &http.Response{
++				StatusCode: http.StatusOK,
++				Header:     make(http.Header),
++				Body:       io.NopCloser(strings.NewReader(body)),
++				Request:    req,
++			}, nil
++		default:
++			t.Fatalf("unexpected request path: %s", req.URL.Path)
++			return nil, nil
++		}
++	})
++
++	// 1. Cold fetch: 1205 tracks, PlaylistDetail returns first 1000, SongDetail fetches missing 205 in 1 batch.
++	code, songs := FetchSongsOfPlaylist(playlistID, true)
++	if code != _struct.Success {
++		t.Fatalf("cold FetchSongsOfPlaylist code = %v, want Success", code)
++	}
++	if len(songs) != 1205 {
++		t.Fatalf("cold fetch len = %d, want 1205", len(songs))
++	}
++	if songs[0].Id != 1 || songs[999].Id != 1000 || songs[1204].Id != 1205 {
++		t.Fatalf("unexpected song order: first=%d mid=%d last=%d", songs[0].Id, songs[999].Id, songs[1204].Id)
++	}
++	if detailCalls != 1 || songDetailCalls != 1 {
++		t.Fatalf("cold fetch calls: detail=%d songDetail=%d, want 1/1", detailCalls, songDetailCalls)
++	}
++
++	// 2. Cache hit: same trackUpdateTime and trackIds, 0 SongDetail calls.
++	code, songs = FetchSongsOfPlaylist(playlistID, true)
++	if code != _struct.Success || len(songs) != 1205 {
++		t.Fatalf("cache hit failed: code=%v len=%d", code, len(songs))
++	}
++	if detailCalls != 2 || songDetailCalls != 1 {
++		t.Fatalf("cache hit should not call SongDetail: detail=%d songDetail=%d", detailCalls, songDetailCalls)
++	}
++
++	// 3. Incremental update: add song 2001 at tail, remove song 500, update trackUpdateTime.
++	// Note: PlaylistDetail only returns first 1000 tracks, so 2001 (at tail) is missing,
++	// while 1001..1205 are reused from BoltDB cache without re-fetching.
++	currentUpdate = 2000
++	updatedIDs := make([]int64, 0, 1205)
++	for _, id := range allIDs {
++		if id == 500 {
++			continue
++		}
++		updatedIDs = append(updatedIDs, id)
++	}
++	updatedIDs = append(updatedIDs, 2001)
++	currentIDs = updatedIDs
++
++	code, songs = FetchSongsOfPlaylist(playlistID, true)
++	if code != _struct.Success {
++		t.Fatalf("incremental FetchSongsOfPlaylist code = %v, want Success", code)
++	}
++	if len(songs) != 1205 {
++		t.Fatalf("incremental fetch len = %d, want 1205", len(songs))
++	}
++	if songs[len(songs)-1].Id != 2001 || songs[len(songs)-2].Id != 1205 {
++		t.Fatalf("unexpected incremental tail: %d, %d", songs[len(songs)-2].Id, songs[len(songs)-1].Id)
++	}
++	if detailCalls != 3 || songDetailCalls != 2 {
++		t.Fatalf("incremental fetch calls: detail=%d songDetail=%d, want 3/2", detailCalls, songDetailCalls)
++	}
++
++	// Verify persisted cache reflects the updated list.
++	cached, ok := storage.LoadPlaylistCache(playlistID)
++	if !ok || cached.TrackUpdateTime != 2000 || len(cached.Songs) != 1205 {
++		raw, _ := json.Marshal(cached)
++		t.Fatalf("unexpected persisted cache: ok=%v data=%s", ok, string(raw))
++	}
++	_ = strconv.FormatInt(playlistID, 10)
++}
+diff --git a/internal/storage/playlist_cache.go b/internal/storage/playlist_cache.go
+new file mode 100644
+index 0000000..40e8f7d
+--- /dev/null
++++ b/internal/storage/playlist_cache.go
+@@ -0,0 +1,88 @@
++package storage
++
++import (
++	"encoding/json"
++	"fmt"
++	"time"
++
++	"go.etcd.io/bbolt"
++
++	"github.com/go-musicfox/go-musicfox/internal/structs"
++	"github.com/go-musicfox/go-musicfox/internal/types"
++)
++
++// PlaylistCache persists full playlist metadata and tracks in BoltDB so large
++// playlists can be served and incrementally updated without re-fetching all pages.
++type PlaylistCache struct {
++	PlaylistID      int64          `json:"playlist_id"`
++	TrackUpdateTime int64          `json:"track_update_time"`
++	TrackIDs        []int64        `json:"track_ids"`
++	Songs           []structs.Song `json:"songs"`
++	UpdatedAt       time.Time      `json:"updated_at"`
++}
++
++// GetDbName returns the database name for playlist cache records.
++func (p PlaylistCache) GetDbName() string {
++	return types.AppDBName
++}
++
++// GetTableName returns the BoltDB bucket name for playlist cache records.
++func (p PlaylistCache) GetTableName() string {
++	return "playlist_cache"
++}
++
++// GetKey returns the BoltDB key for this playlist.
++func (p PlaylistCache) GetKey() string {
++	return fmt.Sprintf("playlist_%d", p.PlaylistID)
++}
++
++// LoadPlaylistCache loads a cached playlist snapshot from BoltDB.
++// Returns (nil, false) when DBManager is uninitialized or no record exists.
++func LoadPlaylistCache(playlistID int64) (*PlaylistCache, bool) {
++	if DBManager == nil || playlistID <= 0 {
++		return nil, false
++	}
++	table := NewTable()
++	raw, err := table.GetByKVModel(PlaylistCache{PlaylistID: playlistID})
++	if err != nil || len(raw) == 0 {
++		return nil, false
++	}
++	var cache PlaylistCache
++	if err := json.Unmarshal(raw, &cache); err != nil {
++		return nil, false
++	}
++	return &cache, true
++}
++
++// SavePlaylistCache persists a playlist snapshot into BoltDB.
++// It is a no-op when DBManager is uninitialized.
++func SavePlaylistCache(cache PlaylistCache) error {
++	if DBManager == nil || cache.PlaylistID <= 0 {
++		return nil
++	}
++	if cache.UpdatedAt.IsZero() {
++		cache.UpdatedAt = time.Now()
++	}
++	table := NewTable()
++	return table.SetByKVModel(cache, cache)
++}
++
++// OpenTestDB installs a temporary BoltDB-backed LocalDBManager for tests and
++// returns a cleanup function that restores the previous DBManager.
++func OpenTestDB(dbPath string) (func(), error) {
++	boltDB, err := bbolt.Open(dbPath, 0600, nil)
++	if err != nil {
++		return nil, err
++	}
++	prev := DBManager
++	mgr := &LocalDBManager{
++		localDBs: map[string]*LocalDB{
++			types.AppDBName: {DB: boltDB, path: dbPath},
++		},
++	}
++	DBManager = mgr
++	return func() {
++		DBManager = prev
++		_ = mgr.Close()
++	}, nil
++}

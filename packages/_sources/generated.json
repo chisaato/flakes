@@ -1,4 +1,34 @@
 {
+    "acloud-toolkit-bin": {
+        "cargoLock": null,
+        "date": null,
+        "extract": null,
+        "name": "acloud-toolkit-bin",
+        "passthru": null,
+        "pinned": false,
+        "src": {
+            "name": null,
+            "sha256": "sha256-HCCG89YnJRoQJMNLtHY8qY3018+zZcAPBml8NKsKyuk=",
+            "type": "url",
+            "url": "https://github.com/avisi-cloud/acloud-toolkit/releases/download/v1.21.0/acloud-toolkit_1.21.0_linux_amd64.tar.gz"
+        },
+        "version": "1.21.0"
+    },
+    "antigravity-cli-bin": {
+        "cargoLock": null,
+        "date": null,
+        "extract": null,
+        "name": "antigravity-cli-bin",
+        "passthru": null,
+        "pinned": false,
+        "src": {
+            "name": null,
+            "sha256": "sha256-x820+D32d5n3WULt0MCPXDlNwFximW30v96FW62ueKo=",
+            "type": "url",
+            "url": "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.6.3-6235377506320384/linux-x64/cli_linux_x64.tar.gz"
+        },
+        "version": "1.6.3-6235377506320384"
+    },
     "antigravity-hub-bin": {
         "cargoLock": null,
         "date": null,
@@ -8,11 +38,11 @@
         "pinned": false,
         "src": {
             "name": null,
-            "sha256": "sha256-fkq2mx5QdPr0OOxmkWvFoezjQFRH/h04FbIOve5P4Hs=",
+            "sha256": "sha256-M7uzAzvB65cVfRIiALemv98LX8UODlXFo+yksZfzsfY=",
             "type": "url",
-            "url": "https://storage.googleapis.com/antigravity-public/antigravity-hub/2.38.0-4725664708952064/linux-x64/Antigravity.tar.gz"
+            "url": "https://storage.googleapis.com/antigravity-public/antigravity-hub/2.43.0-5263520628080640/linux-x64/Antigravity.tar.gz"
         },
-        "version": "2.38.0-4725664708952064"
+        "version": "2.43.0-5263520628080640"
     },
     "chart-releaser-bin": {
         "cargoLock": null,
@@ -89,6 +119,21 @@
         },
         "version": "v1.39.0"
     },
+    "garden-bin": {
+        "cargoLock": null,
+        "date": null,
+        "extract": null,
+        "name": "garden-bin",
+        "passthru": null,
+        "pinned": false,
+        "src": {
+            "name": null,
+            "sha256": "sha256-g+FISR4Ay1yoMcrrQBo9G8XLjWa5chUK+WoSmreqxQU=",
+            "type": "url",
+            "url": "https://github.com/garden-io/garden/releases/download/0.14.20/garden-0.14.20-linux-amd64.tar.gz"
+        },
+        "version": "0.14.20"
+    },
     "kind-bin": {
         "cargoLock": null,
         "date": null,
@@ -134,20 +179,26 @@
         },
         "version": "v1.39.0"
     },
-    "musicfox-bin": {
+    "musicfox": {
         "cargoLock": null,
         "date": null,
         "extract": null,
-        "name": "musicfox-bin",
+        "name": "musicfox",
         "passthru": null,
         "pinned": false,
         "src": {
+            "deepClone": false,
+            "fetchSubmodules": false,
+            "leaveDotGit": false,
             "name": null,
-            "sha256": "sha256-WXYFiBRiBuavkDvxRNtyfriVpZNP85/2T6e7o7stfQs=",
-            "type": "url",
-            "url": "https://github.com/go-musicfox/go-musicfox/releases/download/v5.4.0/go-musicfox_5.4.0_linux_amd64.zip"
+            "owner": "go-musicfox",
+            "repo": "go-musicfox",
+            "rev": "v5.4.0",
+            "sha256": "sha256-LF2una3p/cxcB+hQ99uKY/km6HUyWP9pk1gFZR/8l3k=",
+            "sparseCheckout": [],
+            "type": "github"
         },
-        "version": "5.4.0"
+        "version": "v5.4.0"
     },
     "packer-bin": {
         "cargoLock": null,

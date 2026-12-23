@@ -6,12 +6,28 @@
   dockerTools,
 }:
 {
+  acloud-toolkit-bin = {
+    pname = "acloud-toolkit-bin";
+    version = "1.21.0";
+    src = fetchurl {
+      url = "https://github.com/avisi-cloud/acloud-toolkit/releases/download/v1.21.0/acloud-toolkit_1.21.0_linux_amd64.tar.gz";
+      sha256 = "sha256-HCCG89YnJRoQJMNLtHY8qY3018+zZcAPBml8NKsKyuk=";
+    };
+  };
+  antigravity-cli-bin = {
+    pname = "antigravity-cli-bin";
+    version = "1.6.3-6235377506320384";
+    src = fetchurl {
+      url = "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.6.3-6235377506320384/linux-x64/cli_linux_x64.tar.gz";
+      sha256 = "sha256-x820+D32d5n3WULt0MCPXDlNwFximW30v96FW62ueKo=";
+    };
+  };
   antigravity-hub-bin = {
     pname = "antigravity-hub-bin";
-    version = "2.38.0-4725664708952064";
+    version = "2.43.0-5263520628080640";
     src = fetchurl {
-      url = "https://storage.googleapis.com/antigravity-public/antigravity-hub/2.38.0-4725664708952064/linux-x64/Antigravity.tar.gz";
-      sha256 = "sha256-fkq2mx5QdPr0OOxmkWvFoezjQFRH/h04FbIOve5P4Hs=";
+      url = "https://storage.googleapis.com/antigravity-public/antigravity-hub/2.43.0-5263520628080640/linux-x64/Antigravity.tar.gz";
+      sha256 = "sha256-M7uzAzvB65cVfRIiALemv98LX8UODlXFo+yksZfzsfY=";
     };
   };
   chart-releaser-bin = {
@@ -54,6 +70,14 @@
       sha256 = "sha256-eAdmTznTn8UY2hw1ugGB5LMmdgPEsd7etLX8auRAoiQ=";
     };
   };
+  garden-bin = {
+    pname = "garden-bin";
+    version = "0.14.20";
+    src = fetchurl {
+      url = "https://github.com/garden-io/garden/releases/download/0.14.20/garden-0.14.20-linux-amd64.tar.gz";
+      sha256 = "sha256-g+FISR4Ay1yoMcrrQBo9G8XLjWa5chUK+WoSmreqxQU=";
+    };
+  };
   kind-bin = {
     pname = "kind-bin";
     version = "v0.33.0";
@@ -78,12 +102,15 @@
       sha256 = "sha256-tzhJbaAb4Gu6+Axoj1fOJazThJ+7UYFV86iOA+9VWqQ=";
     };
   };
-  musicfox-bin = {
-    pname = "musicfox-bin";
-    version = "5.4.0";
-    src = fetchurl {
-      url = "https://github.com/go-musicfox/go-musicfox/releases/download/v5.4.0/go-musicfox_5.4.0_linux_amd64.zip";
-      sha256 = "sha256-WXYFiBRiBuavkDvxRNtyfriVpZNP85/2T6e7o7stfQs=";
+  musicfox = {
+    pname = "musicfox";
+    version = "v5.4.0";
+    src = fetchFromGitHub {
+      owner = "go-musicfox";
+      repo = "go-musicfox";
+      rev = "v5.4.0";
+      fetchSubmodules = false;
+      sha256 = "sha256-LF2una3p/cxcB+hQ99uKY/km6HUyWP9pk1gFZR/8l3k=";
     };
   };
   packer-bin = {

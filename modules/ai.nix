@@ -72,10 +72,12 @@ in
   config = lib.mkIf config.my.ai.enable {
     home.packages = with pkgs; [
       # 谷歌 AGY
-      antigravity-hub
+      # antigravity-hub
+      antigravity-appimage
       antigravity-ide-fhs
       antigravity-acp
-      antigravity-cli
+      # antigravity-cli
+      antigravity-cli-selfupdate
       antigravity-bili
     ];
 
@@ -87,7 +89,7 @@ in
       categories = [ "Development" ];
       mimeType = [ "x-scheme-handler/antigravity" ];
       settings = {
-        StartupWMClass = "antigravity";
+        StartupWMClass = "antigravity-app";
       };
     };
 
@@ -98,9 +100,18 @@ in
       icon = "antigravity";
       categories = [ "Development" ];
       settings = {
-        StartupWMClass = "antigravity";
+        StartupWMClass = "antigravity-app";
         Keywords = "antigravity;agy;direct;nobc;no-context;";
       };
     };
+
+    home.activation.antigravityCliBootstrap = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+      if [ -z "''${DRY_RUN:-}" ]; then
+        if [ ! -x "''${XDG_DATA_HOME:-$HOME/.local/share}/antigravity-cli/agy" ]; then
+          ${pkgs.antigravity-cli-selfupdate}/libexec/antigravity-cli-bootstrap \
+            || echo "warning: antigravity-cli bootstrap failed; will retry on first run of agy" >&2
+        fi
+      fi
+    '';
   };
 }
