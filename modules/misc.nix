@@ -11,6 +11,12 @@
   };
 
   config = lib.mkIf config.my.misc.enable {
+    # SDK 分目录安装，版本选择仍由 mise use -g 管理。
+    xdg.configFile."mise/conf.d/dotnet.toml".text = ''
+      [settings]
+      dotnet.isolated = true
+    '';
+
     home.packages = with pkgs; [
       # GitHub CLI
       gh
@@ -24,6 +30,7 @@
       tokei
       gdu
       pixi
+      mise
       devbox
       uv
       ruby
