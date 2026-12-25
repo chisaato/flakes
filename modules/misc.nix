@@ -37,7 +37,6 @@
       etcd
       ddev
       crc
-      chezmoi
       # 网络工具
       wgcf
       wireproxy
