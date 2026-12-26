@@ -134,6 +134,21 @@
         },
         "version": "0.14.20"
     },
+    "git-credential-oauth-bin": {
+        "cargoLock": null,
+        "date": null,
+        "extract": null,
+        "name": "git-credential-oauth-bin",
+        "passthru": null,
+        "pinned": false,
+        "src": {
+            "name": null,
+            "sha256": "sha256-zwDg/bGuFgqx2boRv5ASvzqWvENpan1Tzc0eI0O7rvs=",
+            "type": "url",
+            "url": "https://github.com/hickford/git-credential-oauth/releases/download/v0.18.2/git-credential-oauth_0.18.2_linux_amd64.tar.gz"
+        },
+        "version": "0.18.2"
+    },
     "kind-bin": {
         "cargoLock": null,
         "date": null,
@@ -193,12 +208,12 @@
             "name": null,
             "owner": "go-musicfox",
             "repo": "go-musicfox",
-            "rev": "v5.4.0",
-            "sha256": "sha256-LF2una3p/cxcB+hQ99uKY/km6HUyWP9pk1gFZR/8l3k=",
+            "rev": "v5.5.0",
+            "sha256": "sha256-BUnGV31a+Tx/N1YYqG7/yLLiwgpfIoEIRE0RBOyEcKw=",
             "sparseCheckout": [],
             "type": "github"
         },
-        "version": "v5.4.0"
+        "version": "v5.5.0"
     },
     "packer-bin": {
         "cargoLock": null,

@@ -6,6 +6,7 @@ rec {
   fnm = import ./fnm;
   pixi = import ./pixi;
   musicfox = import ./musicfox;
+  git-credential-oauth = import ./git-credential-oauth;
   packer = import ./packer;
   kubernetes = import ./kubernetes;
   antigravity = import ./antigravity;
@@ -23,6 +24,7 @@ rec {
         fnm
         pixi
         musicfox
+        git-credential-oauth
         packer
         kubernetes
         antigravity

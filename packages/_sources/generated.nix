@@ -78,6 +78,14 @@
       sha256 = "sha256-g+FISR4Ay1yoMcrrQBo9G8XLjWa5chUK+WoSmreqxQU=";
     };
   };
+  git-credential-oauth-bin = {
+    pname = "git-credential-oauth-bin";
+    version = "0.18.2";
+    src = fetchurl {
+      url = "https://github.com/hickford/git-credential-oauth/releases/download/v0.18.2/git-credential-oauth_0.18.2_linux_amd64.tar.gz";
+      sha256 = "sha256-zwDg/bGuFgqx2boRv5ASvzqWvENpan1Tzc0eI0O7rvs=";
+    };
+  };
   kind-bin = {
     pname = "kind-bin";
     version = "v0.33.0";
@@ -104,13 +112,13 @@
   };
   musicfox = {
     pname = "musicfox";
-    version = "v5.4.0";
+    version = "v5.5.0";
     src = fetchFromGitHub {
       owner = "go-musicfox";
       repo = "go-musicfox";
-      rev = "v5.4.0";
+      rev = "v5.5.0";
       fetchSubmodules = false;
-      sha256 = "sha256-LF2una3p/cxcB+hQ99uKY/km6HUyWP9pk1gFZR/8l3k=";
+      sha256 = "sha256-BUnGV31a+Tx/N1YYqG7/yLLiwgpfIoEIRE0RBOyEcKw=";
     };
   };
   packer-bin = {

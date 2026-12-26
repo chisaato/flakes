@@ -67,3 +67,8 @@ fetch.url = "https://github.com/garden-io/garden/releases/download/$ver/garden-$
 src.github = "avisi-cloud/acloud-toolkit"
 src.prefix = "v"
 fetch.url = "https://github.com/avisi-cloud/acloud-toolkit/releases/download/v$ver/acloud-toolkit_$ver_linux_amd64.tar.gz"
+
+[git-credential-oauth-bin]
+src.github = "hickford/git-credential-oauth"
+src.prefix = "v"
+fetch.url = "https://github.com/hickford/git-credential-oauth/releases/download/v$ver/git-credential-oauth_$ver_linux_amd64.tar.gz"

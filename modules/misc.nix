@@ -22,6 +22,8 @@
       gh
       # GitLab CLI
       glab
+      # Git OAuth 凭证助手
+      git-credential-oauth
       act
       just
       just-lsp

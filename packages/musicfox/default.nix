@@ -17,7 +17,7 @@ buildGoModule (finalAttrs: {
   ];
 
   deleteVendor = true;
-  vendorHash = "sha256-2rXjhMROXX3HqOvrCZqzSBj+tvBs5Wg+ZLijhoTmloc=";
+  vendorHash = "sha256-Wr4oX2SM452HcR82GQYVbt6R7huVmc8kC3C5e1VZvAI=";
 
   subPackages = [ "cmd/musicfox.go" ];
 
