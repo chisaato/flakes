@@ -1,0 +1,214 @@
+diff --git a/internal/ui/action_select.go b/internal/ui/action_select.go
+index 0a0b2b1..183d2c9 100644
+--- a/internal/ui/action_select.go
++++ b/internal/ui/action_select.go
+@@ -152,9 +152,12 @@ func (m *ActionMenu) buildActionItems() {
+ }
+ 
+ func actionItemsForMenu(n *Netease, from string, playing bool, selectedIndex int) []ActionItem {
++	return actionItemsForMenuTarget(n, n.MustMain().CurMenu(), from, playing, selectedIndex)
++}
++
++func actionItemsForMenuTarget(n *Netease, menu model.Menu, from string, playing bool, selectedIndex int) []ActionItem {
+ 	isSelected := !playing
+ 	var actions []ActionItem
+-	menu := n.MustMain().CurMenu()
+ 
+ 	if playing {
+ 		actions = append(actions, buildSongActions(n, false)...)
+diff --git a/internal/ui/local_search_action_test.go b/internal/ui/local_search_action_test.go
+new file mode 100644
+index 0000000..e05aa6c
+--- /dev/null
++++ b/internal/ui/local_search_action_test.go
+@@ -0,0 +1,106 @@
++package ui
++
++import (
++	"fmt"
++	"os"
++	"os/exec"
++	"strings"
++	"testing"
++
++	"github.com/anhoder/foxful-cli/model"
++
++	"github.com/go-musicfox/go-musicfox/internal/configs"
++	"github.com/go-musicfox/go-musicfox/internal/playlist"
++	"github.com/go-musicfox/go-musicfox/internal/reporter"
++	"github.com/go-musicfox/go-musicfox/internal/storage"
++	"github.com/go-musicfox/go-musicfox/internal/structs"
++	"github.com/go-musicfox/go-musicfox/internal/track"
++	apputils "github.com/go-musicfox/go-musicfox/utils/app"
++	"github.com/go-musicfox/go-musicfox/utils/menux"
++)
++
++type localSearchTestSongsMenu struct {
++	baseMenu
++	key   string
++	songs []structs.Song
++	menus []model.MenuItem
++}
++
++func (m *localSearchTestSongsMenu) GetMenuKey() string        { return m.key }
++func (m *localSearchTestSongsMenu) IsPlayable() bool          { return true }
++func (m *localSearchTestSongsMenu) IsSearchable() bool        { return true }
++func (m *localSearchTestSongsMenu) MenuViews() []model.MenuItem { return m.menus }
++func (m *localSearchTestSongsMenu) Songs() []structs.Song     { return m.songs }
++
++func TestLocalSearchActionAndContextMenuUseMappedIndex(t *testing.T) {
++	root := os.Getenv("MUSICFOX_LOCAL_SEARCH_TEST_ROOT")
++	if root == "" {
++		cmd := exec.Command(os.Args[0], "-test.run=^TestLocalSearchActionAndContextMenuUseMappedIndex$", "-test.v")
++		cmd.Env = append(os.Environ(), "MUSICFOX_LOCAL_SEARCH_TEST_ROOT="+t.TempDir())
++		if output, err := cmd.CombinedOutput(); err != nil {
++			t.Fatalf("local search tests failed: %v\n%s", err, output)
++		} else {
++			t.Log(string(output))
++		}
++		return
++	}
++
++	apputils.SetupPureRoot(root)
++	storage.DBManager = &storage.LocalDBManager{}
++	if _, err := storage.DBManager.GetDBFromCache(storage.PlayerSnapshot{}); err != nil {
++		t.Fatal(err)
++	}
++
++	app, n := newFormPageTestApp(t)
++	engine := &rankPlaybackAudio{}
++	dir := t.TempDir()
++	n.trackManager = track.NewManager(track.WithFetcher(rankPlaybackFetcher{}), track.WithDownloadDir(dir), track.WithDownloadLyricDir(dir))
++	n.player = &Player{netease: n, Player: engine, playlistManager: playlist.NewPlaylistManager(), reporter: reporter.NewService()}
++	configs.AppConfig.Player.MaxPlayErrCount = 1
++
++	songs := make([]structs.Song, 10)
++	for i := range songs {
++		songs[i] = structs.Song{
++			Id:   int64(i + 1),
++			Name: fmt.Sprintf("歌曲%d", i),
++		}
++	}
++	songs[5].Name = "雨爱"
++	songs[7].Name = "雨爱DJ"
++
++	playlistMenu := &localSearchTestSongsMenu{
++		baseMenu: newBaseMenu(n),
++		key:      "playlist_detail_test",
++		songs:    songs,
++		menus:    menux.GetViewFromSongs(songs),
++	}
++
++	main := app.MustMain()
++	main.EnterMenu(playlistMenu, &model.MenuItem{Title: "我喜欢的音乐"})
++
++	search := NewLocalSearchMenu(n)
++	search.Search(playlistMenu, "雨爱")
++	main.EnterMenu(search, &model.MenuItem{Title: "搜索结果", Subtitle: "雨爱"})
++
++	if _, _ = search.Action(app, 0); n.player.CurSongIndex() != 5 || n.player.CurSong().Name != "雨爱" || len(n.player.Playlist()) != 10 {
++		t.Fatalf("search.Action(0): index=%d name=%q len=%d; want index=5 name=雨爱 len=10",
++			n.player.CurSongIndex(), n.player.CurSong().Name, len(n.player.Playlist()))
++	}
++
++	if _, _ = search.Action(app, 1); n.player.CurSongIndex() != 7 || n.player.CurSong().Name != "雨爱DJ" {
++		t.Fatalf("search.Action(1): index=%d name=%q; want index=7 name=雨爱DJ",
++			n.player.CurSongIndex(), n.player.CurSong().Name)
++	}
++
++	items := search.ContextMenuItems(app, 0)
++	foundHeader := false
++	for _, item := range items {
++		if item.Header && strings.Contains(item.Label, "雨爱") {
++			foundHeader = true
++			break
++		}
++	}
++	if !foundHeader {
++		t.Fatalf("search.ContextMenuItems(0) missing selected header for 雨爱: %#v", items)
++	}
++}
+diff --git a/internal/ui/menu.go b/internal/ui/menu.go
+index 6b4fca4..40ef77f 100644
+--- a/internal/ui/menu.go
++++ b/internal/ui/menu.go
+@@ -64,8 +64,18 @@ func (e *baseMenu) HelpHints() []model.HelpHint {
+ 	return nil
+ }
+ 
++func unwrapLocalSearchMenu(menu model.Menu) model.Menu {
++	for {
++		search, ok := menu.(*LocalSearchMenu)
++		if !ok || search.Menu == nil {
++			return menu
++		}
++		menu = search.Menu
++	}
++}
++
+ func (e *baseMenu) Action(a *model.App, index int) (model.Page, tea.Cmd) {
+-	menu := a.MustMain().CurMenu()
++	menu := unwrapLocalSearchMenu(a.MustMain().CurMenu())
+ 	songsMenu, ok := menu.(SongsMenu)
+ 	if !ok || !songsMenu.IsPlayable() {
+ 		return nil, nil
+@@ -82,7 +92,7 @@ func (e *baseMenu) Action(a *model.App, index int) (model.Page, tea.Cmd) {
+ 
+ func (e *baseMenu) ContextMenuItems(a *model.App, index int) []model.ContextMenuItem {
+ 	main := a.MustMain()
+-	menu := main.CurMenu()
++	menu := unwrapLocalSearchMenu(main.CurMenu())
+ 	if menu.GetMenuKey() == actionMenuKey {
+ 		return nil
+ 	}
+@@ -90,7 +100,7 @@ func (e *baseMenu) ContextMenuItems(a *model.App, index int) []model.ContextMenu
+ 	var items []model.ContextMenuItem
+ 
+ 	if index >= 0 && index < len(menu.MenuViews()) {
+-		selActions := actionItemsForMenu(e.netease, menu.GetMenuKey(), false, index)
++		selActions := actionItemsForMenuTarget(e.netease, menu, menu.GetMenuKey(), false, index)
+ 		if len(selActions) > 0 {
+ 			title := selectedContextTitle(menu, index)
+ 			items = append(items, buildGroupItems("sel", title, selActions, false)...)
+@@ -98,7 +108,7 @@ func (e *baseMenu) ContextMenuItems(a *model.App, index int) []model.ContextMenu
+ 	}
+ 
+ 	if song, ok := getTargetSong(e.netease, false); ok {
+-		playActions := actionItemsForMenu(e.netease, menu.GetMenuKey(), true, -1)
++		playActions := actionItemsForMenuTarget(e.netease, menu, menu.GetMenuKey(), true, -1)
+ 		if len(playActions) > 0 {
+ 			title := actionIconPrefix(symbol.Playing) + "当前播放：" + songTitleBrief(song.Name)
+ 			items = append(items, buildGroupItems("play", title, playActions, len(items) > 0)...)
+@@ -110,7 +120,7 @@ func (e *baseMenu) ContextMenuItems(a *model.App, index int) []model.ContextMenu
+ 
+ func (e *baseMenu) ContextMenuAction(a *model.App, index int, item model.ContextMenuItem) (model.Page, tea.Cmd) {
+ 	main := a.MustMain()
+-	menu := main.CurMenu()
++	menu := unwrapLocalSearchMenu(main.CurMenu())
+ 	if menu.GetMenuKey() == actionMenuKey {
+ 		return nil, nil
+ 	}
+@@ -126,7 +136,7 @@ func (e *baseMenu) ContextMenuAction(a *model.App, index int, item model.Context
+ 	if playing {
+ 		index = -1
+ 	}
+-	actions := actionItemsForMenu(e.netease, menu.GetMenuKey(), playing, index)
++	actions := actionItemsForMenuTarget(e.netease, menu, menu.GetMenuKey(), playing, index)
+ 	if strings.Contains(id, ":") {
+ 		for i := range actions {
+ 			if actions[i].contextID == id {
+diff --git a/internal/ui/operate.go b/internal/ui/operate.go
+index f58f5bf..b3d5012 100644
+--- a/internal/ui/operate.go
++++ b/internal/ui/operate.go
+@@ -114,8 +114,8 @@ func getSelectedPlaylist(n *Netease) (structs.Playlist, bool) {
+ 	if !ok {
+ 		return structs.Playlist{}, false
+ 	}
+-	selectedIndex := main.SelectedIndex()
+-	if selectedIndex >= len(playlistMenu.Playlists()) {
++	selectedIndex := menu.RealDataIndex(main.SelectedIndex())
++	if selectedIndex < 0 || selectedIndex >= len(playlistMenu.Playlists()) {
+ 		return structs.Playlist{}, false
+ 	}
+ 	return playlistMenu.Playlists()[selectedIndex], true

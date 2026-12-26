@@ -14,6 +14,7 @@ buildGoModule (finalAttrs: {
 
   patches = [
     ./patches/0001-playlist-full-fetch-and-cache.patch
+    ./patches/0002-fix-local-search-action-index.patch
   ];
 
   deleteVendor = true;
