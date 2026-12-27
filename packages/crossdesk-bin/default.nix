@@ -36,15 +36,20 @@
   glib,
   libdrm,
   alsa-lib,
+  libsecret,
+  libva,
 }:
 
 let
   # dlopen() 运行时按需加载的库，仅写入 RUNPATH，避免污染 LD_LIBRARY_PATH
-  # 含 crossdesk-winit (libslint_cpp.so) 动态加载的 X11/xkbcommon/Wayland 栈
+  # 含 crossdesk-winit (libslint_cpp.so) 动态加载的 X11/xkbcommon/Wayland 栈、
+  # libsecret（凭据库保存密码）以及 libva（Linux VA-API 硬件编解码）
   runtimeLibs = [
     pipewire
     fuse3
     libayatana-appindicator
+    libsecret
+    libva
     gtk3
     glib
     libdrm
@@ -138,7 +143,8 @@ stdenv.mkDerivation {
 
     mkdir -p "$out/bin"
     makeShellWrapper "$out/lib/crossdesk/crossdesk-bin" "$out/bin/crossdesk" \
-      --run 'if [ -z "''${FONTCONFIG_FILE+x}" ] && [ -z "''${FONTCONFIG_PATH+x}" ] && [ -r /etc/fonts/fonts.conf ]; then export FONTCONFIG_FILE=/etc/fonts/fonts.conf; export FONTCONFIG_PATH=/etc/fonts; fi'
+      --run 'if [ -z "''${FONTCONFIG_FILE+x}" ] && [ -z "''${FONTCONFIG_PATH+x}" ] && [ -r /etc/fonts/fonts.conf ]; then export FONTCONFIG_FILE=/etc/fonts/fonts.conf; export FONTCONFIG_PATH=/etc/fonts; fi' \
+      --run 'if [ -z "''${LIBVA_DRIVERS_PATH+x}" ] && [ -d /run/opengl-driver/lib/dri ]; then export LIBVA_DRIVERS_PATH=/run/opengl-driver/lib/dri; fi'
     ln -s crossdesk "$out/bin/CrossDesk"
 
     runHook postInstall
