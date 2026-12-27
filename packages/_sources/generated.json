@@ -74,6 +74,21 @@
         },
         "version": "v3.1.7"
     },
+    "crossdesk-bin": {
+        "cargoLock": null,
+        "date": null,
+        "extract": null,
+        "name": "crossdesk-bin",
+        "passthru": null,
+        "pinned": false,
+        "src": {
+            "name": null,
+            "sha256": "sha256-/MrYg+DMeL4WyQ1/ctOF4t97I0J1yBZVZZOpXw0rrF0=",
+            "type": "url",
+            "url": "https://github.com/kunkundi/crossdesk/releases/download/v1.7.13-4-20261221/crossdesk-linux-amd64-v1.7.13-4-20261221.deb"
+        },
+        "version": "1.7.13-4-20261221"
+    },
     "dbeaver-te-bin-linux": {
         "cargoLock": null,
         "date": null,

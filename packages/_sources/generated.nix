@@ -46,6 +46,14 @@
       sha256 = "sha256-Uckd5NGkKHLbAGe0hRgXXoywj2wdU8Ib3IyxxVL1Ov4=";
     };
   };
+  crossdesk-bin = {
+    pname = "crossdesk-bin";
+    version = "1.7.13-4-20261221";
+    src = fetchurl {
+      url = "https://github.com/kunkundi/crossdesk/releases/download/v1.7.13-4-20261221/crossdesk-linux-amd64-v1.7.13-4-20261221.deb";
+      sha256 = "sha256-/MrYg+DMeL4WyQ1/ctOF4t97I0J1yBZVZZOpXw0rrF0=";
+    };
+  };
   dbeaver-te-bin-linux = {
     pname = "dbeaver-te-bin-linux";
     version = "26.3.0";

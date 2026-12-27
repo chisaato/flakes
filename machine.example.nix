@@ -24,4 +24,14 @@
     container = true; # 容器工具链
     desktop = true; # 桌面 GUI 应用
   };
+
+  # 可选：NVIDIA 闭源驱动手动覆盖。
+  # 默认会由 modules/gpu.nix 自动检测 /sys/module/nvidia/version，并依次从
+  # nvidia-hashes.local.nix（由 hm-sync-nvidia 维护）与当前 nixpkgs 匹配 hash，
+  # 通常无需手动填写。
+  # gpu.nvidia = {
+  #   enable = false;
+  #   version = "620.85.02";
+  #   sha256 = "sha256-...";
+  # };
 }

@@ -72,3 +72,8 @@ fetch.url = "https://github.com/avisi-cloud/acloud-toolkit/releases/download/v$v
 src.github = "hickford/git-credential-oauth"
 src.prefix = "v"
 fetch.url = "https://github.com/hickford/git-credential-oauth/releases/download/v$ver/git-credential-oauth_$ver_linux_amd64.tar.gz"
+
+[crossdesk-bin]
+src.github = "kunkundi/crossdesk"
+src.prefix = "v"
+fetch.url = "https://github.com/kunkundi/crossdesk/releases/download/v$ver/crossdesk-linux-amd64-v$ver.deb"

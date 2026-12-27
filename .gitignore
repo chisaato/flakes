@@ -2,3 +2,4 @@
 result
 .omo/run-continuation
 machine.local.nix
+nvidia-hashes.local.nix

@@ -34,6 +34,7 @@ let
     antigravity-hub-bin = callPackage ./antigravity-hub-bin { inherit (pkgs) antigravity-hub; };
     antigravity-cli-bin = callPackage ./antigravity-cli-bin { inherit (pkgs) antigravity-cli; };
     antigravity-cli-selfupdate = callPackage ./antigravity-cli-selfupdate { };
+    crossdesk-bin = callPackage ./crossdesk-bin { };
   };
 
 in

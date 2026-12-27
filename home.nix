@@ -33,6 +33,7 @@
     ./modules/cloud-native.nix
     ./modules/container.nix
     ./modules/desktop.nix
+    ./modules/gpu.nix
   ];
 
   # 模块开关配置
@@ -100,9 +101,8 @@
   programs.home-manager.enable = true;
   # 启用桌面集成
   xdg.enable = true;
-  # 非 NixOS Linux 桌面与 GPU 驱动集成（为 Nix GUI 应用提供 /run/opengl-driver 等支撑）
+  # 非 NixOS Linux 桌面集成（GPU 与 NVIDIA 自动探测由 modules/gpu.nix 管理）
   targets.genericLinux.enable = true;
-  targets.genericLinux.gpu.enable = true;
   # 其他集成
   # programs.bash.enable = true;
   # programs.zsh.enable = true;
