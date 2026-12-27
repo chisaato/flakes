@@ -7,9 +7,36 @@
 }:
 
 let
+  # Nix 2.35+ 的 builtins.readFile 依赖 stat.st_size，无法直接读取 sysfs/procfs 虚拟文件。
+  # 先用 pathExists 确认内核已加载 nvidia 模块，再扫描宿主库目录从 libGLX_nvidia.so.<version> 提取版本号。
+  hasNvidiaKernelModule =
+    builtins.pathExists "/sys/module/nvidia/version"
+    || builtins.pathExists "/proc/driver/nvidia/version";
+
+  nvidiaLibDirs = builtins.filter builtins.pathExists [
+    "/usr/lib64"
+    "/usr/lib/x86_64-linux-gnu"
+    "/usr/lib"
+  ];
+
+  nvidiaDetectedVersions = lib.sort lib.versionOlder (
+    lib.unique (
+      lib.concatMap (
+        dir:
+        lib.concatMap (
+          name:
+          let
+            m = builtins.match "libGLX_nvidia\\.so\\.([0-9]{3}\\.[0-9]{2,3}(\\.[0-9]{2,3})?)" name;
+          in
+          if m != null then [ (builtins.head m) ] else [ ]
+        ) (builtins.attrNames (builtins.readDir dir))
+      ) nvidiaLibDirs
+    )
+  );
+
   detectedVersion =
-    if builtins.pathExists "/sys/module/nvidia/version" then
-      lib.strings.trim (builtins.readFile "/sys/module/nvidia/version")
+    if hasNvidiaKernelModule && nvidiaDetectedVersions != [ ] then
+      lib.last nvidiaDetectedVersions
     else
       null;
 
