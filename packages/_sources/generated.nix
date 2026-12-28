@@ -48,10 +48,10 @@
   };
   crossdesk-bin = {
     pname = "crossdesk-bin";
-    version = "1.7.13-4-20261221";
+    version = "1.7.14-1-20261228";
     src = fetchurl {
-      url = "https://github.com/kunkundi/crossdesk/releases/download/v1.7.13-4-20261221/crossdesk-linux-amd64-v1.7.13-4-20261221.deb";
-      sha256 = "sha256-/MrYg+DMeL4WyQ1/ctOF4t97I0J1yBZVZZOpXw0rrF0=";
+      url = "https://github.com/kunkundi/crossdesk/releases/download/v1.7.14-1-20261228/crossdesk-linux-amd64-v1.7.14-1-20261228.deb";
+      sha256 = "sha256-iqHvQHgmfk3+naTkpHVMz1Rz/9/SdhArUSEgR2cZjFk=";
     };
   };
   dbeaver-te-bin-linux = {
