@@ -83,11 +83,11 @@
         "pinned": false,
         "src": {
             "name": null,
-            "sha256": "sha256-iqHvQHgmfk3+naTkpHVMz1Rz/9/SdhArUSEgR2cZjFk=",
+            "sha256": "sha256-79GgFS55XU+OxlB+DQ1poUCnzB/jiaUwK9A5Iltzh9w=",
             "type": "url",
-            "url": "https://github.com/kunkundi/crossdesk/releases/download/v1.7.14-1-20261228/crossdesk-linux-amd64-v1.7.14-1-20261228.deb"
+            "url": "https://github.com/chisaato/crossdesk/releases/download/v1.7.14-1-waylandfix1/crossdesk-linux-amd64-v1.7.14-1-waylandfix1.deb"
         },
-        "version": "1.7.14-1-20261228"
+        "version": "1.7.14-1-waylandfix1"
     },
     "dbeaver-te-bin-linux": {
         "cargoLock": null,

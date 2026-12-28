@@ -74,6 +74,7 @@ src.prefix = "v"
 fetch.url = "https://github.com/hickford/git-credential-oauth/releases/download/v$ver/git-credential-oauth_$ver_linux_amd64.tar.gz"
 
 [crossdesk-bin]
-src.github = "kunkundi/crossdesk"
+# 临时切至自有 fork（含 4 项 Wayland 修复），上游合入后改回 kunkundi/crossdesk
+src.github = "chisaato/crossdesk"
 src.prefix = "v"
-fetch.url = "https://github.com/kunkundi/crossdesk/releases/download/v$ver/crossdesk-linux-amd64-v$ver.deb"
+fetch.url = "https://github.com/chisaato/crossdesk/releases/download/v$ver/crossdesk-linux-amd64-v$ver.deb"

@@ -38,6 +38,7 @@
   alsa-lib,
   libsecret,
   libva,
+  wl-clipboard,
 }:
 
 let
@@ -143,6 +144,7 @@ stdenv.mkDerivation {
 
     mkdir -p "$out/bin"
     makeShellWrapper "$out/lib/crossdesk/crossdesk-bin" "$out/bin/crossdesk" \
+      --suffix PATH : "${lib.makeBinPath [ wl-clipboard ]}" \
       --run 'if [ -z "''${FONTCONFIG_FILE+x}" ] && [ -z "''${FONTCONFIG_PATH+x}" ] && [ -r /etc/fonts/fonts.conf ]; then export FONTCONFIG_FILE=/etc/fonts/fonts.conf; export FONTCONFIG_PATH=/etc/fonts; fi' \
       --run 'if [ -z "''${LIBVA_DRIVERS_PATH+x}" ] && [ -d /run/opengl-driver/lib/dri ]; then export LIBVA_DRIVERS_PATH=/run/opengl-driver/lib/dri; fi'
     ln -s crossdesk "$out/bin/CrossDesk"
