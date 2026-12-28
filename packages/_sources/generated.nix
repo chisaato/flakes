@@ -16,18 +16,18 @@
   };
   antigravity-cli-bin = {
     pname = "antigravity-cli-bin";
-    version = "1.6.3-6235377506320384";
+    version = "1.6.5-6454823827144704";
     src = fetchurl {
-      url = "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.6.3-6235377506320384/linux-x64/cli_linux_x64.tar.gz";
-      sha256 = "sha256-x820+D32d5n3WULt0MCPXDlNwFximW30v96FW62ueKo=";
+      url = "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.6.5-6454823827144704/linux-x64/cli_linux_x64.tar.gz";
+      sha256 = "sha256-VP9gAE/ujyU49rc+VluRMjPwOdZDquoVyvZKB72Mraw=";
     };
   };
   antigravity-hub-bin = {
     pname = "antigravity-hub-bin";
-    version = "2.43.0-5263520628080640";
+    version = "2.43.1-4643048328658944";
     src = fetchurl {
-      url = "https://storage.googleapis.com/antigravity-public/antigravity-hub/2.43.0-5263520628080640/linux-x64/Antigravity.tar.gz";
-      sha256 = "sha256-M7uzAzvB65cVfRIiALemv98LX8UODlXFo+yksZfzsfY=";
+      url = "https://storage.googleapis.com/antigravity-public/antigravity-hub/2.43.1-4643048328658944/linux-x64/Antigravity.tar.gz";
+      sha256 = "sha256-Ku1ZvFvoxQ32s7dQC6ebhz3M132AhgbofOVPGXHM5Eo=";
     };
   };
   chart-releaser-bin = {
@@ -48,10 +48,10 @@
   };
   crossdesk-bin = {
     pname = "crossdesk-bin";
-    version = "1.7.14-1-waylandfix1";
+    version = "1.7.14-1-waylandfix2";
     src = fetchurl {
-      url = "https://github.com/chisaato/crossdesk/releases/download/v1.7.14-1-waylandfix1/crossdesk-linux-amd64-v1.7.14-1-waylandfix1.deb";
-      sha256 = "sha256-79GgFS55XU+OxlB+DQ1poUCnzB/jiaUwK9A5Iltzh9w=";
+      url = "https://github.com/chisaato/crossdesk/releases/download/v1.7.14-1-waylandfix2/crossdesk-linux-amd64-v1.7.14-1-waylandfix2.deb";
+      sha256 = "sha256-bhenGIqWl4wvV4nInbp9JFH2Vp83NiB7pCtzT+gsVQY=";
     };
   };
   dbeaver-te-bin-linux = {
@@ -88,10 +88,10 @@
   };
   git-credential-oauth-bin = {
     pname = "git-credential-oauth-bin";
-    version = "0.18.2";
+    version = "0.19.0";
     src = fetchurl {
-      url = "https://github.com/hickford/git-credential-oauth/releases/download/v0.18.2/git-credential-oauth_0.18.2_linux_amd64.tar.gz";
-      sha256 = "sha256-zwDg/bGuFgqx2boRv5ASvzqWvENpan1Tzc0eI0O7rvs=";
+      url = "https://github.com/hickford/git-credential-oauth/releases/download/v0.19.0/git-credential-oauth_0.19.0_linux_amd64.tar.gz";
+      sha256 = "sha256-gkpjsR95iPlg2Sxpt9ID1v7tIkwZuBwVPSO6PP+ndKA=";
     };
   };
   kind-bin = {
