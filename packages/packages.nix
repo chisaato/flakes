@@ -35,6 +35,7 @@ let
     antigravity-cli-bin = callPackage ./antigravity-cli-bin { inherit (pkgs) antigravity-cli; };
     antigravity-cli-selfupdate = callPackage ./antigravity-cli-selfupdate { };
     crossdesk-bin = callPackage ./crossdesk-bin { };
+    droidloom-wayland = callPackage ./droidloom-wayland { };
   };
 
 in

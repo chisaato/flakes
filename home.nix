@@ -33,6 +33,7 @@
     ./modules/cloud-native.nix
     ./modules/container.nix
     ./modules/desktop.nix
+    ./modules/droidloom.nix
     ./modules/gpu.nix
   ];
 
@@ -53,6 +54,7 @@
         cloud-native = true;
         container = true;
         desktop = true;
+        droidloom = true;
         ai = true;
       };
     in

@@ -1,0 +1,441 @@
+diff --git a/graphics/droidloom-wayland/src/keys.rs b/graphics/droidloom-wayland/src/keys.rs
+index 581412d..1475129 100644
+--- a/graphics/droidloom-wayland/src/keys.rs
++++ b/graphics/droidloom-wayland/src/keys.rs
+@@ -9,14 +9,34 @@
+ 
+ use smithay_client_toolkit::seat::keyboard::Keysym;
+ 
++/// Linux evdev `KEY_BACK`, which Android maps to `KEYCODE_BACK (4)`.
++pub(crate) const KEY_BACK: u32 = 158;
++
+ /// The evdev code Android gets for a key with this raw code and symbol.
+ pub(crate) fn android_code(raw_code: u32, keysym: Keysym) -> u32 {
+     layout_free_code(keysym).unwrap_or(raw_code)
+ }
+ 
++/// The evdev code Android gets with host modifier context.
++///
++/// Unmodified Escape maps to `KEY_BACK` so Android apps and games without a
++/// navigation bar receive a working Back action (`Shift+Escape` keeps raw
++/// `KEY_ESC`). Set `DROIDLOOM_ESC_AS_BACK=0` to disable this remapping.
++pub(crate) fn android_code_with_modifiers(raw_code: u32, keysym: Keysym, shift: bool) -> u32 {
++    if keysym == Keysym::Escape
++        && !shift
++        && std::env::var_os("DROIDLOOM_ESC_AS_BACK").as_deref()
++            != Some(std::ffi::OsStr::new("0"))
++    {
++        return KEY_BACK;
++    }
++    android_code(raw_code, keysym)
++}
++
+ fn layout_free_code(keysym: Keysym) -> Option<u32> {
+     Some(match keysym {
+         Keysym::Escape => 1,
++        Keysym::XF86_Back => KEY_BACK,
+         Keysym::BackSpace => 14,
+         Keysym::Tab | Keysym::ISO_Left_Tab => 15,
+         Keysym::Return => 28,
+@@ -65,4 +85,11 @@ mod tests {
+     fn a_remapped_caps_lock_is_escape() {
+         assert_eq!(android_code(58, Keysym::Escape), 1);
+     }
++
++    #[test]
++    fn escape_maps_to_back_unless_shift_is_held() {
++        assert_eq!(android_code_with_modifiers(1, Keysym::Escape, false), KEY_BACK);
++        assert_eq!(android_code_with_modifiers(1, Keysym::Escape, true), 1);
++        assert_eq!(android_code_with_modifiers(158, Keysym::XF86_Back, false), KEY_BACK);
++    }
+ }
+diff --git a/graphics/droidloom-wayland/src/main.rs b/graphics/droidloom-wayland/src/main.rs
+index 0943e8b..294c30f 100644
+--- a/graphics/droidloom-wayland/src/main.rs
++++ b/graphics/droidloom-wayland/src/main.rs
+@@ -137,6 +137,13 @@ const OLDER_DENIAL_PHONE_INSETS: (u32, u32) = (48, 24);
+ /// composed it: the time `SurfaceFlinger` keeps its `RenderEngine` after a draw.
+ const IDLE_TARGETS: Duration = Duration::from_secs(10);
+ const LEFT_BUTTON: u32 = 0x110;
++const RIGHT_BUTTON: u32 = 0x111;
++const PINCH_POINTER_A: u32 = u32::MAX - 1;
++const PINCH_POINTER_B: u32 = u32::MAX - 2;
++const PINCH_MIN_RADIUS: f64 = 24.0;
++const PINCH_MAX_RADIUS: f64 = 360.0;
++const PINCH_INITIAL_RADIUS: f64 = 96.0;
++const PINCH_WHEEL_STEP: f64 = 28.0;
+ const FRACTIONAL_SCALE_DENOMINATOR: u32 = 120;
+ const MAX_BUFFER_DIMENSION: u32 = 16_384;
+ 
+@@ -417,6 +424,15 @@ impl TaskWindow {
+     }
+ }
+ 
++#[derive(Clone, Copy)]
++struct PinchState {
++    object: TaskObjectId,
++    center: (f64, f64),
++    radius: f64,
++    /// Last pointer Y when dragging with `Ctrl+LeftButton`; `None` for wheel pinch.
++    drag_y: Option<f64>,
++}
++
+ #[derive(Clone, Copy)]
+ struct Contact {
+     object: TaskObjectId,
+@@ -468,6 +484,37 @@ fn clear_contact_state(
+     deferred.retain(|(_, event, _)| !event.is_contact());
+ }
+ 
++/// Ask `droidloomd` to force-stop a package shortly after its last window closes
++/// so the process does not linger in the background unable to warm-resume.
++fn spawn_stop_package(package: String) {
++    let _ = std::thread::Builder::new()
++        .name("droidloom-close-stop".into())
++        .spawn(move || {
++            std::thread::sleep(Duration::from_millis(150));
++            let socket = env::var_os("DROIDLOOM_CONTROL_SOCKET")
++                .map(PathBuf::from)
++                .unwrap_or_else(|| PathBuf::from("/run/droidloom/control.sock"));
++            let Ok(mut stream) = std::os::unix::net::UnixStream::connect(&socket) else {
++                return;
++            };
++            let _ = stream.set_write_timeout(Some(Duration::from_secs(2)));
++            let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
++            let payload = serde_json::json!({
++                "command": "application_action",
++                "package": package,
++                "user": 0,
++                "action": "stop",
++            });
++            if let Ok(bytes) = serde_json::to_vec(&payload)
++                && std::io::Write::write_all(&mut stream, &bytes).is_ok()
++            {
++                let _ = stream.shutdown(std::net::Shutdown::Write);
++                let mut sink = Vec::new();
++                let _ = std::io::Read::read_to_end(&mut stream, &mut sink);
++            }
++        });
++}
++
+ struct App {
+     activation: activation::Activation,
+     layer_globals: layers::Globals,
+@@ -532,6 +579,8 @@ struct App {
+     pointer: Option<wl_pointer::WlPointer>,
+     touch: Option<wl_touch::WlTouch>,
+     focused: Option<TaskObjectId>,
++    modifiers: Modifiers,
++    pinch: Option<PinchState>,
+     pointer_contact: Option<Contact>,
+     touch_contacts: BTreeMap<i32, Contact>,
+     // Touch and mouse share Android's injected pointer device; keys are separate.
+@@ -2579,6 +2628,7 @@ impl App {
+     }
+ 
+     fn clear_contacts(&mut self) {
++        self.pinch = None;
+         clear_contact_state(
+             &mut self.pointer_contact,
+             &mut self.touch_contacts,
+@@ -2694,6 +2744,10 @@ impl App {
+             .map_or(density::DEFAULT_DPI_PER_SCALE * scale, f64::from);
+         let notch = scroll::notch_logical(dpi, task.applied_scale_120);
+         let (up, right) = scroll::android_notches(vertical, horizontal, notch);
++        if self.modifiers.ctrl && up != 0.0 {
++            self.pinch_wheel(object, position, up, millis);
++            return;
++        }
+         let (vertical_fixed, horizontal_fixed) = (fixed_16_16(up), fixed_16_16(right));
+         if vertical_fixed == 0 && horizontal_fixed == 0 {
+             return;
+@@ -2715,6 +2769,115 @@ impl App {
+         }
+     }
+ 
++    fn send_pinch_pair(
++        &mut self,
++        state: PinchState,
++        action: TouchAction,
++        timestamp: u64,
++    ) -> Result<bool, PresenterError> {
++        let (cx, cy) = state.center;
++        let p_a = self.fixed_position(state.object, (cx - state.radius, cy));
++        let p_b = self.fixed_position(state.object, (cx + state.radius, cy));
++        let c_a = Contact {
++            object: state.object,
++            pointer_id: PINCH_POINTER_A,
++            position_fixed: p_a,
++        };
++        let c_b = Contact {
++            object: state.object,
++            pointer_id: PINCH_POINTER_B,
++            position_fixed: p_b,
++        };
++        let ok_a = self.send_input(state.object, c_a.event(action), timestamp)?;
++        let ok_b = self.send_input(state.object, c_b.event(action), timestamp)?;
++        Ok(ok_a && ok_b)
++    }
++
++    fn start_pinch(
++        &mut self,
++        object: TaskObjectId,
++        center: (f64, f64),
++        drag_y: Option<f64>,
++        millis: u32,
++    ) {
++        if self.pointer_contact.is_some() || self.pinch.is_some() {
++            self.retire_contacts(None);
++        }
++        let state = PinchState {
++            object,
++            center,
++            radius: PINCH_INITIAL_RADIUS,
++            drag_y,
++        };
++        let time = if millis == 0 {
++            self.synthesized_time()
++        } else {
++            self.input_time(input_time::Device::Pointer, millis)
++        };
++        match time.and_then(|t| self.send_pinch_pair(state, TouchAction::Down, t)) {
++            Err(error) => self.fail(&error),
++            Ok(true) => self.pinch = Some(state),
++            Ok(false) => {}
++        }
++    }
++
++    fn pinch_wheel(&mut self, object: TaskObjectId, center: (f64, f64), up: f64, millis: u32) {
++        let need_start = match self.pinch {
++            Some(state) if state.object == object && state.drag_y.is_none() => false,
++            _ => true,
++        };
++        if need_start {
++            self.start_pinch(object, center, None, millis);
++        }
++        let Some(mut state) = self.pinch else {
++            return;
++        };
++        state.center = center;
++        state.radius = (state.radius + up * PINCH_WHEEL_STEP)
++            .clamp(PINCH_MIN_RADIUS, PINCH_MAX_RADIUS);
++        let time = if millis == 0 {
++            self.synthesized_time()
++        } else {
++            self.input_time(input_time::Device::Pointer, millis)
++        };
++        match time.and_then(|t| self.send_pinch_pair(state, TouchAction::Motion, t)) {
++            Err(error) => self.fail(&error),
++            Ok(true) => self.pinch = Some(state),
++            Ok(false) => {}
++        }
++    }
++
++    fn update_drag_pinch(&mut self, y: f64, millis: u32) {
++        let Some(mut state) = self.pinch else {
++            return;
++        };
++        let Some(prev_y) = state.drag_y else {
++            return;
++        };
++        let dy = prev_y - y;
++        state.drag_y = Some(y);
++        state.radius = (state.radius + dy).clamp(PINCH_MIN_RADIUS, PINCH_MAX_RADIUS);
++        let time = self.input_time(input_time::Device::Pointer, millis);
++        match time.and_then(|t| self.send_pinch_pair(state, TouchAction::Motion, t)) {
++            Err(error) => self.fail(&error),
++            Ok(true) => self.pinch = Some(state),
++            Ok(false) => {}
++        }
++    }
++
++    fn end_pinch(&mut self, millis: Option<u32>) {
++        let Some(state) = self.pinch.take() else {
++            return;
++        };
++        let time = match millis {
++            Some(m) if m != 0 => self.input_time(input_time::Device::Pointer, m),
++            _ => self.synthesized_time(),
++        };
++        if let Err(error) = time.and_then(|t| self.send_pinch_pair(state, TouchAction::Up, t)) {
++            self.fail(&error);
++        }
++    }
++
+     /// Send one event stamped with its hardware time on the shared monotonic clock.
+     fn send_input(
+         &mut self,
+@@ -3229,6 +3392,18 @@ impl WindowHandler for App {
+         if let Some(object) = object
+             && let Some(endpoint) = self.endpoint.as_ref()
+         {
++            let stop_package = self.tasks.get(&object).and_then(|task| {
++                let pkg = task.package.as_str();
++                let keep_alive = pkg.is_empty()
++                    || pkg == BOOTSTRAP_PACKAGE
++                    || pkg == "com.android.systemui"
++                    || pkg == "android";
++                let has_sibling = self
++                    .tasks
++                    .iter()
++                    .any(|(other_id, other)| *other_id != object && other.package == pkg);
++                (!keep_alive && !has_sibling).then(|| task.package.clone())
++            });
+             match endpoint.send_close(object) {
+                 Ok(()) => {
+                     if let Some(task) = self.tasks.get_mut(&object) {
+@@ -3236,6 +3411,12 @@ impl WindowHandler for App {
+                         self.task_work
+                             .mark(object, readiness::UNMAP | readiness::CONFIG);
+                     }
++                    if let Some(package) = stop_package
++                        && env::var_os("DROIDLOOM_CLOSE_STOPS_APP").as_deref()
++                            != Some(std::ffi::OsStr::new("0"))
++                    {
++                        spawn_stop_package(package);
++                    }
+                 }
+                 Err(error) => self.fail(&error),
+             }
+@@ -3938,7 +4119,11 @@ impl KeyboardHandler for App {
+                         object,
+                         InputEvent::Key {
+                             action: KeyAction::Down,
+-                            keycode: keys::android_code(event.raw_code, event.keysym),
++                            keycode: keys::android_code_with_modifiers(
++                                event.raw_code,
++                                event.keysym,
++                                self.modifiers.shift,
++                            ),
+                             repeat: 0,
+                         },
+                         time,
+@@ -3966,7 +4151,11 @@ impl KeyboardHandler for App {
+                         object,
+                         InputEvent::Key {
+                             action: KeyAction::Down,
+-                            keycode: keys::android_code(event.raw_code, event.keysym),
++                            keycode: keys::android_code_with_modifiers(
++                                event.raw_code,
++                                event.keysym,
++                                self.modifiers.shift,
++                            ),
+                             repeat: 1,
+                         },
+                         time,
+@@ -3994,7 +4183,11 @@ impl KeyboardHandler for App {
+                         object,
+                         InputEvent::Key {
+                             action: KeyAction::Up,
+-                            keycode: keys::android_code(event.raw_code, event.keysym),
++                            keycode: keys::android_code_with_modifiers(
++                                event.raw_code,
++                                event.keysym,
++                                self.modifiers.shift,
++                            ),
+                             repeat: 0,
+                         },
+                         time,
+@@ -4011,10 +4204,14 @@ impl KeyboardHandler for App {
+         _qh: &QueueHandle<Self>,
+         _keyboard: &wl_keyboard::WlKeyboard,
+         _serial: u32,
+-        _modifiers: Modifiers,
++        modifiers: Modifiers,
+         _raw_modifiers: RawModifiers,
+         layout: u32,
+     ) {
++        self.modifiers = modifiers;
++        if !modifiers.ctrl && self.pinch.is_some() {
++            self.end_pinch(None);
++        }
+         // The active group: switching layouts on the host switches Android's.
+         self.keyboard_group = layout;
+         let hint = self.keyboard_groups.get(layout as usize).copied();
+@@ -4083,10 +4280,14 @@ impl PointerHandler for App {
+             let object = self.task_for_surface(&event.surface);
+             match event.kind {
+                 PointerEventKind::Press { button, time, .. } if button == LEFT_BUTTON => {
+-                    if self.pointer_contact.is_some() {
++                    let Some(object) = object else { continue };
++                    if self.modifiers.ctrl {
++                        self.start_pinch(object, event.position, Some(event.position.1), time);
++                        continue;
++                    }
++                    if self.pointer_contact.is_some() || self.pinch.is_some() {
+                         self.retire_contacts(None);
+                     }
+-                    let Some(object) = object else { continue };
+                     let (x_fixed, y_fixed) = self.fixed_position(object, event.position);
+                     let contact = Contact {
+                         object,
+@@ -4104,7 +4305,49 @@ impl PointerHandler for App {
+                         Ok(false) => {}
+                     }
+                 }
++                PointerEventKind::Press { button, time, .. } if button == RIGHT_BUTTON => {
++                    let Some(object) = object else { continue };
++                    if let Err(error) = self
++                        .input_time(input_time::Device::Keyboard, time)
++                        .and_then(|t| {
++                            self.send_input(
++                                object,
++                                InputEvent::Key {
++                                    action: KeyAction::Down,
++                                    keycode: keys::KEY_BACK,
++                                    repeat: 0,
++                                },
++                                t,
++                            )
++                        })
++                    {
++                        self.fail(&error);
++                    }
++                }
++                PointerEventKind::Release { button, time, .. } if button == RIGHT_BUTTON => {
++                    let Some(object) = object else { continue };
++                    if let Err(error) = self
++                        .input_time(input_time::Device::Keyboard, time)
++                        .and_then(|t| {
++                            self.send_input(
++                                object,
++                                InputEvent::Key {
++                                    action: KeyAction::Up,
++                                    keycode: keys::KEY_BACK,
++                                    repeat: 0,
++                                },
++                                t,
++                            )
++                        })
++                    {
++                        self.fail(&error);
++                    }
++                }
+                 PointerEventKind::Motion { time } => {
++                    if self.pinch.is_some_and(|p| p.drag_y.is_some()) {
++                        self.update_drag_pinch(event.position.1, time);
++                        continue;
++                    }
+                     let Some(mut contact) = self.pointer_contact else {
+                         continue;
+                     };
+@@ -4129,6 +4372,10 @@ impl PointerHandler for App {
+                     }
+                 }
+                 PointerEventKind::Release { button, time, .. } if button == LEFT_BUTTON => {
++                    if self.pinch.is_some_and(|p| p.drag_y.is_some()) {
++                        self.end_pinch(Some(time));
++                        continue;
++                    }
+                     let Some(mut contact) = self.pointer_contact.take() else {
+                         continue;
+                     };
+@@ -4545,6 +4792,8 @@ fn run() -> Result<(), PresenterError> {
+         pointer: None,
+         touch: None,
+         focused: None,
++        modifiers: Modifiers::default(),
++        pinch: None,
+         pointer_contact: None,
+         touch_contacts: BTreeMap::new(),
+         motion_times: input_time::Stream::default(),
