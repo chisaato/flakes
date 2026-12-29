@@ -1,0 +1,74 @@
+diff --git a/graphics/droidloom-wayland/src/main.rs b/graphics/droidloom-wayland/src/main.rs
+index d7b10b3..294c30f 100644
+--- a/graphics/droidloom-wayland/src/main.rs
++++ b/graphics/droidloom-wayland/src/main.rs
+@@ -484,6 +484,37 @@ fn clear_contact_state(
+     deferred.retain(|(_, event, _)| !event.is_contact());
+ }
+ 
++/// Ask `droidloomd` to force-stop a package shortly after its last window closes
++/// so the process does not linger in the background unable to warm-resume.
++fn spawn_stop_package(package: String) {
++    let _ = std::thread::Builder::new()
++        .name("droidloom-close-stop".into())
++        .spawn(move || {
++            std::thread::sleep(Duration::from_millis(150));
++            let socket = env::var_os("DROIDLOOM_CONTROL_SOCKET")
++                .map(PathBuf::from)
++                .unwrap_or_else(|| PathBuf::from("/run/droidloom/control.sock"));
++            let Ok(mut stream) = std::os::unix::net::UnixStream::connect(&socket) else {
++                return;
++            };
++            let _ = stream.set_write_timeout(Some(Duration::from_secs(2)));
++            let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
++            let payload = serde_json::json!({
++                "command": "application_action",
++                "package": package,
++                "user": 0,
++                "action": "stop",
++            });
++            if let Ok(bytes) = serde_json::to_vec(&payload)
++                && std::io::Write::write_all(&mut stream, &bytes).is_ok()
++            {
++                let _ = stream.shutdown(std::net::Shutdown::Write);
++                let mut sink = Vec::new();
++                let _ = std::io::Read::read_to_end(&mut stream, &mut sink);
++            }
++        });
++}
++
+ struct App {
+     activation: activation::Activation,
+     layer_globals: layers::Globals,
+@@ -3361,6 +3392,18 @@ impl WindowHandler for App {
+         if let Some(object) = object
+             && let Some(endpoint) = self.endpoint.as_ref()
+         {
++            let stop_package = self.tasks.get(&object).and_then(|task| {
++                let pkg = task.package.as_str();
++                let keep_alive = pkg.is_empty()
++                    || pkg == BOOTSTRAP_PACKAGE
++                    || pkg == "com.android.systemui"
++                    || pkg == "android";
++                let has_sibling = self
++                    .tasks
++                    .iter()
++                    .any(|(other_id, other)| *other_id != object && other.package == pkg);
++                (!keep_alive && !has_sibling).then(|| task.package.clone())
++            });
+             match endpoint.send_close(object) {
+                 Ok(()) => {
+                     if let Some(task) = self.tasks.get_mut(&object) {
+@@ -3368,6 +3411,12 @@ impl WindowHandler for App {
+                         self.task_work
+                             .mark(object, readiness::UNMAP | readiness::CONFIG);
+                     }
++                    if let Some(package) = stop_package
++                        && env::var_os("DROIDLOOM_CLOSE_STOPS_APP").as_deref()
++                            != Some(std::ffi::OsStr::new("0"))
++                    {
++                        spawn_stop_package(package);
++                    }
+                 }
+                 Err(error) => self.fail(&error),
+             }

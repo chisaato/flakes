@@ -32,6 +32,7 @@ rustPlatform.buildRustPackage {
 
   patches = [
     ./0001-desktop-ux-fixes.patch
+    # ./0002-close-stops-app.patch # Upstream denialwm/droidloom#209 closed as intended; excluded from local builds for now
   ];
 
   cargoLock = {

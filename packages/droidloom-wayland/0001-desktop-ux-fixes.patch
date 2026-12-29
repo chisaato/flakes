@@ -1,13 +1,15 @@
 diff --git a/graphics/droidloom-wayland/src/keys.rs b/graphics/droidloom-wayland/src/keys.rs
-index 581412d..1475129 100644
+index 581412d..4ae9625 100644
 --- a/graphics/droidloom-wayland/src/keys.rs
 +++ b/graphics/droidloom-wayland/src/keys.rs
-@@ -9,14 +9,34 @@
+@@ -9,14 +9,55 @@
  
  use smithay_client_toolkit::seat::keyboard::Keysym;
  
 +/// Linux evdev `KEY_BACK`, which Android maps to `KEYCODE_BACK (4)`.
 +pub(crate) const KEY_BACK: u32 = 158;
++/// Linux evdev `KEY_RIGHTSHIFT`, used when synthesizing Shift for `KP_Add`/`KP_Multiply`.
++pub(crate) const KEY_SHIFT_R: u32 = 54;
 +
  /// The evdev code Android gets for a key with this raw code and symbol.
  pub(crate) fn android_code(raw_code: u32, keysym: Keysym) -> u32 {
@@ -30,6 +32,25 @@ index 581412d..1475129 100644
 +    android_code(raw_code, keysym)
 +}
 +
++/// Returns `(evdev_code, needs_shift)` for a host key event.
++///
++/// Android's `input_keys.rs` lacks `KEY_KPPLUS` (78) and `KEY_KPASTERISK` (55),
++/// so `KP_Add` (`+`) and `KP_Multiply` (`*`) map to `Shift + KEY_EQUAL` and
++/// `Shift + KEY_8` respectively.
++pub(crate) fn android_key_with_modifiers(raw_code: u32, keysym: Keysym, shift: bool) -> (u32, bool) {
++    match keysym {
++        Keysym::KP_Add => (13, true),
++        Keysym::KP_Multiply => (9, true),
++        _ => (android_code_with_modifiers(raw_code, keysym, shift), false),
++    }
++}
++
++/// Returns `true` for host-only keys that Android's `input_keys.rs` rejects
++/// and whose state is already resolved by host XKB (such as `Num_Lock`).
++pub(crate) fn is_host_only_key(keysym: Keysym) -> bool {
++    matches!(keysym, Keysym::Num_Lock | Keysym::KP_Begin)
++}
++
  fn layout_free_code(keysym: Keysym) -> Option<u32> {
      Some(match keysym {
          Keysym::Escape => 1,
@@ -37,7 +58,46 @@ index 581412d..1475129 100644
          Keysym::BackSpace => 14,
          Keysym::Tab | Keysym::ISO_Left_Tab => 15,
          Keysym::Return => 28,
-@@ -65,4 +85,11 @@ mod tests {
+@@ -39,6 +80,38 @@ fn layout_free_code(keysym: Keysym) -> Option<u32> {
+         Keysym::Delete => 111,
+         Keysym::Super_L => 125,
+         Keysym::Super_R => 126,
++        Keysym::KP_Space => 57,
++        Keysym::KP_Tab => 15,
++        Keysym::KP_Enter => 96,
++        Keysym::KP_F1 => 59,
++        Keysym::KP_F2 => 60,
++        Keysym::KP_F3 => 61,
++        Keysym::KP_F4 => 62,
++        Keysym::KP_Home => 102,
++        Keysym::KP_Left => 105,
++        Keysym::KP_Up => 103,
++        Keysym::KP_Right => 106,
++        Keysym::KP_Down => 108,
++        Keysym::KP_Prior => 104,
++        Keysym::KP_Next => 109,
++        Keysym::KP_End => 107,
++        Keysym::KP_Insert => 110,
++        Keysym::KP_Delete => 111,
++        Keysym::KP_Separator => 51,
++        Keysym::KP_Subtract => 12,
++        Keysym::KP_Decimal => 52,
++        Keysym::KP_Divide => 53,
++        Keysym::KP_Equal => 13,
++        Keysym::KP_0 => 11,
++        Keysym::KP_1 => 2,
++        Keysym::KP_2 => 3,
++        Keysym::KP_3 => 4,
++        Keysym::KP_4 => 5,
++        Keysym::KP_5 => 6,
++        Keysym::KP_6 => 7,
++        Keysym::KP_7 => 8,
++        Keysym::KP_8 => 9,
++        Keysym::KP_9 => 10,
+         _ => return None,
+     })
+ }
+@@ -65,4 +138,36 @@ mod tests {
      fn a_remapped_caps_lock_is_escape() {
          assert_eq!(android_code(58, Keysym::Escape), 1);
      }
@@ -48,9 +108,34 @@ index 581412d..1475129 100644
 +        assert_eq!(android_code_with_modifiers(1, Keysym::Escape, true), 1);
 +        assert_eq!(android_code_with_modifiers(158, Keysym::XF86_Back, false), KEY_BACK);
 +    }
++
++    #[test]
++    fn numpad_keys_map_to_supported_evdev_codes() {
++        assert_eq!(android_code(82, Keysym::KP_0), 11);
++        assert_eq!(android_code(79, Keysym::KP_1), 2);
++        assert_eq!(android_code(80, Keysym::KP_2), 3);
++        assert_eq!(android_code(81, Keysym::KP_3), 4);
++        assert_eq!(android_code(75, Keysym::KP_4), 5);
++        assert_eq!(android_code(76, Keysym::KP_5), 6);
++        assert_eq!(android_code(77, Keysym::KP_6), 7);
++        assert_eq!(android_code(71, Keysym::KP_7), 8);
++        assert_eq!(android_code(72, Keysym::KP_8), 9);
++        assert_eq!(android_code(73, Keysym::KP_9), 10);
++        assert_eq!(android_code(83, Keysym::KP_Decimal), 52);
++        assert_eq!(android_code(98, Keysym::KP_Divide), 53);
++        assert_eq!(android_code(74, Keysym::KP_Subtract), 12);
++        assert_eq!(android_code(96, Keysym::KP_Enter), 96);
++        assert_eq!(android_code(71, Keysym::KP_Home), 102);
++        assert_eq!(android_code(83, Keysym::KP_Delete), 111);
++        assert_eq!(android_key_with_modifiers(78, Keysym::KP_Add, false), (13, true));
++        assert_eq!(android_key_with_modifiers(55, Keysym::KP_Multiply, false), (9, true));
++        assert!(is_host_only_key(Keysym::Num_Lock));
++        assert!(is_host_only_key(Keysym::KP_Begin));
++        assert!(!is_host_only_key(Keysym::KP_5));
++    }
  }
 diff --git a/graphics/droidloom-wayland/src/main.rs b/graphics/droidloom-wayland/src/main.rs
-index 0943e8b..294c30f 100644
+index 0943e8b..812b33e 100644
 --- a/graphics/droidloom-wayland/src/main.rs
 +++ b/graphics/droidloom-wayland/src/main.rs
 @@ -137,6 +137,13 @@ const OLDER_DENIAL_PHONE_INSETS: (u32, u32) = (48, 24);
@@ -83,54 +168,17 @@ index 0943e8b..294c30f 100644
  #[derive(Clone, Copy)]
  struct Contact {
      object: TaskObjectId,
-@@ -468,6 +484,37 @@ fn clear_contact_state(
-     deferred.retain(|(_, event, _)| !event.is_contact());
- }
- 
-+/// Ask `droidloomd` to force-stop a package shortly after its last window closes
-+/// so the process does not linger in the background unable to warm-resume.
-+fn spawn_stop_package(package: String) {
-+    let _ = std::thread::Builder::new()
-+        .name("droidloom-close-stop".into())
-+        .spawn(move || {
-+            std::thread::sleep(Duration::from_millis(150));
-+            let socket = env::var_os("DROIDLOOM_CONTROL_SOCKET")
-+                .map(PathBuf::from)
-+                .unwrap_or_else(|| PathBuf::from("/run/droidloom/control.sock"));
-+            let Ok(mut stream) = std::os::unix::net::UnixStream::connect(&socket) else {
-+                return;
-+            };
-+            let _ = stream.set_write_timeout(Some(Duration::from_secs(2)));
-+            let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
-+            let payload = serde_json::json!({
-+                "command": "application_action",
-+                "package": package,
-+                "user": 0,
-+                "action": "stop",
-+            });
-+            if let Ok(bytes) = serde_json::to_vec(&payload)
-+                && std::io::Write::write_all(&mut stream, &bytes).is_ok()
-+            {
-+                let _ = stream.shutdown(std::net::Shutdown::Write);
-+                let mut sink = Vec::new();
-+                let _ = std::io::Read::read_to_end(&mut stream, &mut sink);
-+            }
-+        });
-+}
-+
- struct App {
-     activation: activation::Activation,
-     layer_globals: layers::Globals,
-@@ -532,6 +579,8 @@ struct App {
+@@ -532,6 +548,9 @@ struct App {
      pointer: Option<wl_pointer::WlPointer>,
      touch: Option<wl_touch::WlTouch>,
      focused: Option<TaskObjectId>,
 +    modifiers: Modifiers,
++    pressed_keys: BTreeMap<u32, (u32, bool)>,
 +    pinch: Option<PinchState>,
      pointer_contact: Option<Contact>,
      touch_contacts: BTreeMap<i32, Contact>,
      // Touch and mouse share Android's injected pointer device; keys are separate.
-@@ -2579,6 +2628,7 @@ impl App {
+@@ -2579,6 +2598,7 @@ impl App {
      }
  
      fn clear_contacts(&mut self) {
@@ -138,7 +186,7 @@ index 0943e8b..294c30f 100644
          clear_contact_state(
              &mut self.pointer_contact,
              &mut self.touch_contacts,
-@@ -2694,6 +2744,10 @@ impl App {
+@@ -2694,6 +2714,10 @@ impl App {
              .map_or(density::DEFAULT_DPI_PER_SCALE * scale, f64::from);
          let notch = scroll::notch_logical(dpi, task.applied_scale_120);
          let (up, right) = scroll::android_notches(vertical, horizontal, notch);
@@ -149,7 +197,7 @@ index 0943e8b..294c30f 100644
          let (vertical_fixed, horizontal_fixed) = (fixed_16_16(up), fixed_16_16(right));
          if vertical_fixed == 0 && horizontal_fixed == 0 {
              return;
-@@ -2715,6 +2769,115 @@ impl App {
+@@ -2715,6 +2739,115 @@ impl App {
          }
      }
  
@@ -265,78 +313,133 @@ index 0943e8b..294c30f 100644
      /// Send one event stamped with its hardware time on the shared monotonic clock.
      fn send_input(
          &mut self,
-@@ -3229,6 +3392,18 @@ impl WindowHandler for App {
-         if let Some(object) = object
-             && let Some(endpoint) = self.endpoint.as_ref()
+@@ -3905,6 +4038,7 @@ impl KeyboardHandler for App {
+         _serial: u32,
+     ) {
+         self.clipboard.focus(false);
++        self.pressed_keys.clear();
+         if self.focused == self.task_for_surface(surface)
+             && let Err(error) = self.set_focus(None)
          {
-+            let stop_package = self.tasks.get(&object).and_then(|task| {
-+                let pkg = task.package.as_str();
-+                let keep_alive = pkg.is_empty()
-+                    || pkg == BOOTSTRAP_PACKAGE
-+                    || pkg == "com.android.systemui"
-+                    || pkg == "android";
-+                let has_sibling = self
-+                    .tasks
-+                    .iter()
-+                    .any(|(other_id, other)| *other_id != object && other.package == pkg);
-+                (!keep_alive && !has_sibling).then(|| task.package.clone())
-+            });
-             match endpoint.send_close(object) {
-                 Ok(()) => {
-                     if let Some(task) = self.tasks.get_mut(&object) {
-@@ -3236,6 +3411,12 @@ impl WindowHandler for App {
-                         self.task_work
-                             .mark(object, readiness::UNMAP | readiness::CONFIG);
-                     }
-+                    if let Some(package) = stop_package
-+                        && env::var_os("DROIDLOOM_CLOSE_STOPS_APP").as_deref()
-+                            != Some(std::ffi::OsStr::new("0"))
-+                    {
-+                        spawn_stop_package(package);
+@@ -3930,15 +4064,37 @@ impl KeyboardHandler for App {
+         {
+             self.activation.input(serial, data.seat(), surface);
+         }
++        if keys::is_host_only_key(event.keysym) {
++            return;
++        }
++        let (code, needs_shift) =
++            keys::android_key_with_modifiers(event.raw_code, event.keysym, self.modifiers.shift);
++        let synth_shift = needs_shift
++            && !self.modifiers.shift
++            && !self
++                .pressed_keys
++                .values()
++                .any(|&(c, s)| c == keys::KEY_SHIFT_R || s);
+         if let Some(object) = self.focused
+             && let Err(error) = self
+                 .input_time(input_time::Device::Keyboard, event.time)
+                 .and_then(|time| {
++                    if synth_shift {
++                        self.send_input(
++                            object,
++                            InputEvent::Key {
++                                action: KeyAction::Down,
++                                keycode: keys::KEY_SHIFT_R,
++                                repeat: 0,
++                            },
++                            time,
++                        )?;
 +                    }
-                 }
-                 Err(error) => self.fail(&error),
-             }
-@@ -3938,7 +4119,11 @@ impl KeyboardHandler for App {
+                     self.send_input(
                          object,
                          InputEvent::Key {
                              action: KeyAction::Down,
 -                            keycode: keys::android_code(event.raw_code, event.keysym),
-+                            keycode: keys::android_code_with_modifiers(
-+                                event.raw_code,
-+                                event.keysym,
-+                                self.modifiers.shift,
-+                            ),
++                            keycode: code,
                              repeat: 0,
                          },
                          time,
-@@ -3966,7 +4151,11 @@ impl KeyboardHandler for App {
+@@ -3946,6 +4102,8 @@ impl KeyboardHandler for App {
+                 })
+         {
+             self.fail(&error);
++        } else if self.focused.is_some() {
++            self.pressed_keys.insert(event.raw_code, (code, synth_shift));
+         }
+     }
+ 
+@@ -3958,6 +4116,16 @@ impl KeyboardHandler for App {
+         event: KeyEvent,
+     ) {
+         self.clipboard.serial(serial);
++        if keys::is_host_only_key(event.keysym) {
++            return;
++        }
++        let code = self.pressed_keys.get(&event.raw_code).map_or_else(
++            || {
++                keys::android_key_with_modifiers(event.raw_code, event.keysym, self.modifiers.shift)
++                    .0
++            },
++            |&(c, _)| c,
++        );
+         if let Some(object) = self.focused
+             && let Err(error) = self
+                 .input_time(input_time::Device::Keyboard, event.time)
+@@ -3966,7 +4134,7 @@ impl KeyboardHandler for App {
                          object,
                          InputEvent::Key {
                              action: KeyAction::Down,
 -                            keycode: keys::android_code(event.raw_code, event.keysym),
-+                            keycode: keys::android_code_with_modifiers(
-+                                event.raw_code,
-+                                event.keysym,
-+                                self.modifiers.shift,
-+                            ),
++                            keycode: code,
                              repeat: 1,
                          },
                          time,
-@@ -3994,7 +4183,11 @@ impl KeyboardHandler for App {
+@@ -3986,6 +4154,17 @@ impl KeyboardHandler for App {
+         event: KeyEvent,
+     ) {
+         self.clipboard.serial(serial);
++        let tracked = self.pressed_keys.remove(&event.raw_code);
++        if tracked.is_none() && keys::is_host_only_key(event.keysym) {
++            return;
++        }
++        let (code, synth_shift) = tracked.unwrap_or_else(|| {
++            (
++                keys::android_key_with_modifiers(event.raw_code, event.keysym, self.modifiers.shift)
++                    .0,
++                false,
++            )
++        });
+         if let Some(object) = self.focused
+             && let Err(error) = self
+                 .input_time(input_time::Device::Keyboard, event.time)
+@@ -3994,11 +4173,23 @@ impl KeyboardHandler for App {
                          object,
                          InputEvent::Key {
                              action: KeyAction::Up,
 -                            keycode: keys::android_code(event.raw_code, event.keysym),
-+                            keycode: keys::android_code_with_modifiers(
-+                                event.raw_code,
-+                                event.keysym,
-+                                self.modifiers.shift,
-+                            ),
++                            keycode: code,
                              repeat: 0,
                          },
                          time,
-@@ -4011,10 +4204,14 @@ impl KeyboardHandler for App {
+-                    )
++                    )?;
++                    if synth_shift {
++                        self.send_input(
++                            object,
++                            InputEvent::Key {
++                                action: KeyAction::Up,
++                                keycode: keys::KEY_SHIFT_R,
++                                repeat: 0,
++                            },
++                            time,
++                        )?;
++                    }
++                    Ok(())
+                 })
+         {
+             self.fail(&error);
+@@ -4011,10 +4202,14 @@ impl KeyboardHandler for App {
          _qh: &QueueHandle<Self>,
          _keyboard: &wl_keyboard::WlKeyboard,
          _serial: u32,
@@ -352,7 +455,7 @@ index 0943e8b..294c30f 100644
          // The active group: switching layouts on the host switches Android's.
          self.keyboard_group = layout;
          let hint = self.keyboard_groups.get(layout as usize).copied();
-@@ -4083,10 +4280,14 @@ impl PointerHandler for App {
+@@ -4083,10 +4278,14 @@ impl PointerHandler for App {
              let object = self.task_for_surface(&event.surface);
              match event.kind {
                  PointerEventKind::Press { button, time, .. } if button == LEFT_BUTTON => {
@@ -369,7 +472,7 @@ index 0943e8b..294c30f 100644
                      let (x_fixed, y_fixed) = self.fixed_position(object, event.position);
                      let contact = Contact {
                          object,
-@@ -4104,7 +4305,49 @@ impl PointerHandler for App {
+@@ -4104,7 +4303,49 @@ impl PointerHandler for App {
                          Ok(false) => {}
                      }
                  }
@@ -419,7 +522,7 @@ index 0943e8b..294c30f 100644
                      let Some(mut contact) = self.pointer_contact else {
                          continue;
                      };
-@@ -4129,6 +4372,10 @@ impl PointerHandler for App {
+@@ -4129,6 +4370,10 @@ impl PointerHandler for App {
                      }
                  }
                  PointerEventKind::Release { button, time, .. } if button == LEFT_BUTTON => {
@@ -430,11 +533,12 @@ index 0943e8b..294c30f 100644
                      let Some(mut contact) = self.pointer_contact.take() else {
                          continue;
                      };
-@@ -4545,6 +4792,8 @@ fn run() -> Result<(), PresenterError> {
+@@ -4545,6 +4790,9 @@ fn run() -> Result<(), PresenterError> {
          pointer: None,
          touch: None,
          focused: None,
 +        modifiers: Modifiers::default(),
++        pressed_keys: BTreeMap::new(),
 +        pinch: None,
          pointer_contact: None,
          touch_contacts: BTreeMap::new(),
