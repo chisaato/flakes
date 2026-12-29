@@ -15,6 +15,10 @@
       url = "github:edolstra/flake-compat";
       flake = false;
     };
+    noa-atlas = {
+      url = "github:chisaato/NoaAtlas";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =
@@ -79,6 +83,7 @@
           };
           overlays = [
             self.overlays.default
+            inputs.noa-atlas.overlays.default
           ];
         };
 

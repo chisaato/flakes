@@ -20,6 +20,8 @@
     home.packages = with pkgs; [
       # GitHub CLI
       gh
+      # NoaAtlas CLI
+      atlas
       # GitLab CLI
       glab
       # Git OAuth 凭证助手
