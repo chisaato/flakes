@@ -39,6 +39,9 @@ let
       exec antigravity "$@"
     fi
 
+    if command -v fnm >/dev/null 2>&1; then
+      eval "$(fnm env --shell bash)"
+    fi
     BILI_BIN="$(command -v bili 2>/dev/null || true)"
     if [ -z "$BILI_BIN" ] && [ -x "$HOME/.local/bin/bili" ]; then
       BILI_BIN="$HOME/.local/bin/bili"
