@@ -8,18 +8,18 @@
 {
   acloud-toolkit-bin = {
     pname = "acloud-toolkit-bin";
-    version = "1.21.0";
+    version = "1.22.0";
     src = fetchurl {
-      url = "https://github.com/avisi-cloud/acloud-toolkit/releases/download/v1.21.0/acloud-toolkit_1.21.0_linux_amd64.tar.gz";
-      sha256 = "sha256-HCCG89YnJRoQJMNLtHY8qY3018+zZcAPBml8NKsKyuk=";
+      url = "https://github.com/avisi-cloud/acloud-toolkit/releases/download/v1.22.0/acloud-toolkit_1.22.0_linux_amd64.tar.gz";
+      sha256 = "sha256-niMGDW/qxIioO5XEOfOXx1wz9MtuJCL64p+gH5FHQ0A=";
     };
   };
   antigravity-cli-bin = {
     pname = "antigravity-cli-bin";
-    version = "1.6.5-6454823827144704";
+    version = "1.6.8-6591656015822848";
     src = fetchurl {
-      url = "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.6.5-6454823827144704/linux-x64/cli_linux_x64.tar.gz";
-      sha256 = "sha256-VP9gAE/ujyU49rc+VluRMjPwOdZDquoVyvZKB72Mraw=";
+      url = "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.6.8-6591656015822848/linux-x64/cli_linux_x64.tar.gz";
+      sha256 = "sha256-AC0bAeRVqNGCh16lBJDMbpsvIiup2/X6+bUEoldywxI=";
     };
   };
   antigravity-hub-bin = {
@@ -48,10 +48,10 @@
   };
   crossdesk-bin = {
     pname = "crossdesk-bin";
-    version = "1.7.14-1-waylandfix2";
+    version = "1.7.14-1-waylandfix3";
     src = fetchurl {
-      url = "https://github.com/chisaato/crossdesk/releases/download/v1.7.14-1-waylandfix2/crossdesk-linux-amd64-v1.7.14-1-waylandfix2.deb";
-      sha256 = "sha256-bhenGIqWl4wvV4nInbp9JFH2Vp83NiB7pCtzT+gsVQY=";
+      url = "https://github.com/chisaato/crossdesk/releases/download/v1.7.14-1-waylandfix3/crossdesk-linux-amd64-v1.7.14-1-waylandfix3.deb";
+      sha256 = "sha256-uAxneuvSPxk/Ru+fpA5biZQ83H9ao4r4pRi5azRBUTE=";
     };
   };
   dbeaver-te-bin-linux = {

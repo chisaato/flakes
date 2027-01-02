@@ -8,11 +8,11 @@
         "pinned": false,
         "src": {
             "name": null,
-            "sha256": "sha256-HCCG89YnJRoQJMNLtHY8qY3018+zZcAPBml8NKsKyuk=",
+            "sha256": "sha256-niMGDW/qxIioO5XEOfOXx1wz9MtuJCL64p+gH5FHQ0A=",
             "type": "url",
-            "url": "https://github.com/avisi-cloud/acloud-toolkit/releases/download/v1.21.0/acloud-toolkit_1.21.0_linux_amd64.tar.gz"
+            "url": "https://github.com/avisi-cloud/acloud-toolkit/releases/download/v1.22.0/acloud-toolkit_1.22.0_linux_amd64.tar.gz"
         },
-        "version": "1.21.0"
+        "version": "1.22.0"
     },
     "antigravity-cli-bin": {
         "cargoLock": null,
@@ -23,11 +23,11 @@
         "pinned": false,
         "src": {
             "name": null,
-            "sha256": "sha256-VP9gAE/ujyU49rc+VluRMjPwOdZDquoVyvZKB72Mraw=",
+            "sha256": "sha256-AC0bAeRVqNGCh16lBJDMbpsvIiup2/X6+bUEoldywxI=",
             "type": "url",
-            "url": "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.6.5-6454823827144704/linux-x64/cli_linux_x64.tar.gz"
+            "url": "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.6.8-6591656015822848/linux-x64/cli_linux_x64.tar.gz"
         },
-        "version": "1.6.5-6454823827144704"
+        "version": "1.6.8-6591656015822848"
     },
     "antigravity-hub-bin": {
         "cargoLock": null,
@@ -83,11 +83,11 @@
         "pinned": false,
         "src": {
             "name": null,
-            "sha256": "sha256-bhenGIqWl4wvV4nInbp9JFH2Vp83NiB7pCtzT+gsVQY=",
+            "sha256": "sha256-uAxneuvSPxk/Ru+fpA5biZQ83H9ao4r4pRi5azRBUTE=",
             "type": "url",
-            "url": "https://github.com/chisaato/crossdesk/releases/download/v1.7.14-1-waylandfix2/crossdesk-linux-amd64-v1.7.14-1-waylandfix2.deb"
+            "url": "https://github.com/chisaato/crossdesk/releases/download/v1.7.14-1-waylandfix3/crossdesk-linux-amd64-v1.7.14-1-waylandfix3.deb"
         },
-        "version": "1.7.14-1-waylandfix2"
+        "version": "1.7.14-1-waylandfix3"
     },
     "dbeaver-te-bin-linux": {
         "cargoLock": null,
